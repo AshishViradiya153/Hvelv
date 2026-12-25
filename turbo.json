@@ -1,0 +1,73 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "packages/eslint-config/**",
+    "packages/typescript-config/**"
+  ],
+  "globalEnv": [
+    "CI",
+    "NODE_ENV",
+    "VERCEL",
+    "VERCEL_*",
+    "NEXT_RUNTIME",
+    "NEXT_PHASE",
+    "SKIP_ENV_VALIDATION",
+    "EMAIL_DRY_RUN",
+    "VERCEL_ENV",
+    "VERCEL_GIT_COMMIT_SHA",
+    "RATE_LIMIT_ALLOW_FAIL_OPEN",
+    "CSP_NONCE_ENABLED",
+    "ALLOW_PRIVATE_STORAGE_ENDPOINTS",
+    "UPSTASH_REDIS_REST_URL",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "NEXT_PUBLIC_APP_URL",
+    "NEXT_PUBLIC_APPLE_CLIENT_ID",
+    "NEXT_PUBLIC_LANDING_URL",
+    "NEXT_PUBLIC_STORAGE_TRANSIT_PUB_KEY",
+    "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY",
+    "EMAIL_DEBUG_OTP"
+  ],
+  "globalPassThroughEnv": ["GITHUB_TOKEN"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL", "DATA_ENCRYPTION_KEY"],
+      "outputs": ["dist/**"]
+    },
+    "web#build": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL", "DATA_ENCRYPTION_KEY"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "@hvelv/db#build": {
+      "dependsOn": ["^build"],
+      "env": [
+        "DATABASE_URL",
+        "DRIZZLE_LOG",
+        "PG_POOL_MAX",
+        "PG_CONNECTION_TIMEOUT_MS",
+        "PG_IDLE_TIMEOUT_MS"
+      ],
+      "outputs": ["dist/**"]
+    },
+    "web#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "check-types": {
+      "dependsOn": ["^build", "^check-types"]
+    },
+    "start": {
+      "dependsOn": ["^build"]
+    }
+  }
+}

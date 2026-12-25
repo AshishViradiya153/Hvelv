@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Scripts & tooling (JS)",
+  "extends": "@hvelv/typescript-config/node-library.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "typeRoots": ["./apps/web/node_modules/@types", "./node_modules/@types"]
+  },
+  "include": [
+    "scripts/**/*.mjs",
+    "apps/web/scripts/**/*.mjs",
+    "apps/web/eslint-rules/**/*.mjs",
+    "apps/web/next.config.mjs",
+    "apps/web/postcss.config.mjs",
+    "apps/web/eslint.config.js",
+    "packages/db/scripts/**/*.mjs",
+    "packages/eslint-config/*.js",
+    "packages/*/eslint.config.js",
+    "packages/ui/postcss.config.mjs",
+    "prettier.config.js",
+    "commitlint.config.mjs"
+  ],
+  "exclude": ["node_modules", "dist", "**/node_modules/**", "**/dist/**"]
+}
