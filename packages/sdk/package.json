@@ -1,0 +1,55 @@
+{
+  "name": "@hvelv/sdk",
+  "version": "0.1.0",
+  "description": "Official TypeScript SDK for the Hvelv API",
+  "homepage": "https://hvelv.io",
+  "keywords": [
+    "hvelv",
+    "sdk",
+    "api",
+    "documents",
+    "dataroom"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node ../../scripts/clean.mjs dist packages/sdk && pnpm -w exec tsc -p packages/sdk/tsconfig.build.json",
+    "check-types": "pnpm -w exec tsc --noEmit --project packages/sdk/tsconfig.json",
+    "generate": "node scripts/generate.mjs && pnpm -w exec prettier --write packages/sdk/src/generated",
+    "check:generated": "pnpm run generate && node scripts/check-generated.mjs",
+    "lint": "eslint . --max-warnings=0",
+    "pack:check": "node scripts/pack-check.mjs",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "pnpm run check:generated && pnpm run check-types && pnpm run lint && pnpm run pack:check"
+  },
+  "devDependencies": {
+    "@hvelv/eslint-config": "workspace:*",
+    "@hvelv/typescript-config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "openapi-typescript": "7.13.0",
+    "typescript": "6.0.3"
+  }
+}
