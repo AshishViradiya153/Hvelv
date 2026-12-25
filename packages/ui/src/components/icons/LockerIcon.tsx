@@ -1,0 +1,91 @@
+interface IconProps {
+  readonly className?: string | undefined;
+}
+
+export function LockerIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden
+      style={{ minWidth: 16 }}
+    >
+      <rect
+        x="3"
+        y="2"
+        width="18"
+        height="20"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+      />
+      <line
+        x1="3"
+        y1="12"
+        x2="21"
+        y2="12"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <line
+        x1="8"
+        y1="7"
+        x2="11"
+        y2="7"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="13"
+        y1="7"
+        x2="16"
+        y2="7"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="8"
+        y1="17"
+        x2="11"
+        y2="17"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="13"
+        y1="17"
+        x2="16"
+        y2="17"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="7"
+        y1="22"
+        x2="7"
+        y2="24"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="17"
+        y1="22"
+        x2="17"
+        y2="24"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

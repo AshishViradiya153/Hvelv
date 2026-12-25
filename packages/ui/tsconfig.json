@@ -1,0 +1,11 @@
+{
+  "extends": "@hvelv/typescript-config/react-library.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@hvelv/ui/*": ["./src/*"]
+    }
+  },
+  "include": ["."],
+  "exclude": ["node_modules", "dist", "tsup.config.ts"]
+}
