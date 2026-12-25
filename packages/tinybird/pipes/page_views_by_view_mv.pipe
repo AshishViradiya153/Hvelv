@@ -1,0 +1,18 @@
+DESCRIPTION >
+  Materializes `page_views__v1` into its view-keyed projection: same rows, only
+  the columns the view-scoped pipe reads. The organization and view lead the sort key.
+
+NODE transform
+SQL >
+    SELECT
+        organizationId,
+        viewId,
+        versionNumber,
+        pageNumber,
+        duration,
+        time,
+        id
+    FROM page_views__v1
+
+TYPE materialized
+DATASOURCE page_views_by_view__v1

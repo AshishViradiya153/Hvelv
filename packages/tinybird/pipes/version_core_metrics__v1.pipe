@@ -1,0 +1,97 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Headline metrics over one deduplicated population: views, dwell,
+  bounces (<1s), completion (needs Postgres `pageCount`; otherwise 0%).
+
+NODE endpoint
+SQL >
+
+    %
+    WITH latestByEventKey AS (
+        SELECT
+            viewId,
+            versionNumber,
+            pageNumber,
+            argMax(duration, (time, id)) AS duration,
+            argMax(id, id) AS eventId,
+            max(time) AS eventTime
+        FROM page_views__v1
+        WHERE
+            organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            AND pageNumber != 'no-time'
+            {% if defined(versionNumbers) %}
+                AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+            {% elif defined(versionNumber) %}
+                AND versionNumber = {{ Int64(versionNumber, required=True) }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(viewIds) %}
+                AND viewId IN {{ Array(viewIds, 'String') }}
+            {% end %}
+        GROUP BY documentId, groupId, linkId, viewId, versionNumber, pageNumber, time
+    ),
+    -- A replay can arrive with a new id (same event key) or with a corrected
+    -- time (same id). Collapse both without adding distinct events.
+    pageViewsDeduped AS (
+        SELECT
+            viewId,
+            versionNumber,
+            pageNumber,
+            argMax(duration, eventTime) AS duration
+        FROM latestByEventKey
+        GROUP BY eventId, viewId, versionNumber, pageNumber
+    ),
+    viewMetrics AS (
+        SELECT
+            viewId,
+            versionNumber,
+            sum(duration) AS totalDuration,
+            uniqExact(pageNumber) AS uniquePages,
+            {% if defined(pageCount) %}
+                {{ Int64(pageCount) }} AS totalPages
+            {% else %}
+                0 AS totalPages
+            {% end %}
+        FROM pageViewsDeduped
+        GROUP BY viewId, versionNumber
+    ),
+    viewTotals AS (
+        SELECT
+            viewId,
+            sum(totalDuration) AS viewDuration,
+            -- Mirror JS completionPct: (unique/total)*100, half-up.
+            -- Order matters at .5 boundaries (23/40: 57, not 58).
+            max(
+                if(
+                    totalPages = 0,
+                    0.0,
+                    floor(
+                        least(
+                            100.0,
+                            toFloat64(uniquePages) / toFloat64(totalPages) * 100.0
+                        ) + 0.5
+                    )
+                )
+            ) AS bestCompletion
+        FROM viewMetrics
+        GROUP BY viewId
+    )
+    SELECT
+        count() AS totalViews,
+        -- avg() over an empty group is NaN, which JSON encodes as null.
+        ifNotFinite(avg(viewDuration) / 1000.0 / 60.0, 0.0) AS avgDurationMinutes,
+        ifNotFinite(avg(viewDuration) / 1000.0, 0.0) AS avgDurationSeconds,
+        ifNull(sum(viewDuration), 0) AS totalDurationMs,
+        countIf(viewDuration < 1000) AS bouncedViews,
+        ifNotFinite(avg(bestCompletion), 0.0) AS avgCompletionPercentage
+    FROM viewTotals
+
+TYPE ENDPOINT

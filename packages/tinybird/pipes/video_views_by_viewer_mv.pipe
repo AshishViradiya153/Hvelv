@@ -1,0 +1,21 @@
+DESCRIPTION >
+  Materializes played events from `video_views__v1` into the viewer-keyed
+  projection used by the contact watch-time endpoint.
+
+NODE transform
+SQL >
+    SELECT
+        organizationId,
+        viewerId,
+        documentId,
+        viewId,
+        versionNumber,
+        startTime,
+        endTime,
+        time,
+        eventType
+    FROM video_views__v1
+    WHERE eventType = 'played'
+
+TYPE materialized
+DATASOURCE video_views_by_viewer__v1

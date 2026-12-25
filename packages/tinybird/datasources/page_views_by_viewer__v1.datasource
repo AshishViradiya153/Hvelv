@@ -1,0 +1,17 @@
+DESCRIPTION >
+  Viewer-keyed projection of `page_views__v1` for contact dwell time.
+
+SCHEMA >
+    `organizationId` String,
+    `viewerId` String,
+    `documentId` String,
+    `viewId` String,
+    `versionNumber` Int32,
+    `pageNumber` LowCardinality(String),
+    `duration` UInt32,
+    `time` DateTime64(3),
+    `id` String
+
+ENGINE "ReplacingMergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(time)"
+ENGINE_SORTING_KEY "organizationId, viewerId, time, documentId, viewId, versionNumber, pageNumber"

@@ -1,0 +1,103 @@
+# @license Enterprise
+
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Dataroom audit rows before paging, shared by the list and count so range and
+  filters cannot disagree. `verifiedOnly` admits only the room's proven visits
+  (read from Tinybird, not the URL); `actors`/`actions` are JSON because names
+  can contain commas.
+
+NODE scope
+SQL >
+
+    %
+    {% if defined(verifiedOnly) and verifiedOnly and verifiedOnly not in ('false', '0', 'False', False, 0) %}
+    WITH verified AS (
+        SELECT viewId FROM dataroom_verified_views__v1
+    )
+    {% end %}
+    SELECT
+        id,
+        timestamp,
+        action,
+        dataroomId,
+        viewId,
+        actorId,
+        actorType,
+        actorName,
+        targets,
+        metadata
+    FROM audit_logs__v1
+    WHERE
+        true
+        {% if defined(start) %}
+            AND timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(end) %}
+            AND timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(since) %}
+            AND timestamp >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        AND organizationId = {{ String(organizationId, required=True) }}
+        {% if defined(viewId) %} AND viewId = {{ String(viewId) }} {% end %}
+        AND dataroomId = {{ String(dataroomId, required=True) }}
+        {% if defined(groupId) %} AND groupId = {{ String(groupId) }} {% end %}
+        -- Storage lifecycle rows are org-scoped (dataroomId='') and surface
+        -- only in Storage Activity; the prefix is the classification rule,
+        -- so a new STORAGE_* action needs no pipe edit to stay excluded.
+        AND NOT startsWith(action, 'STORAGE_')
+        {% if defined(actorType) and actorType != 'all' %}
+            AND actorType = {{ String(actorType) }}
+        {% end %}
+        {% if defined(action) %}
+            -- Singular filter uses the same display-action synthesis as the
+            -- plural filter below, so both param names answer identically.
+            AND if(
+                action = 'DATAROOM_VIEWED'
+                AND trim(JSONExtractString(metadata, 'source')) = 'file_request_dataroom',
+                'DATAROOM_FILE_REQUEST_VIEWED',
+                action
+            ) = {{ String(action) }}
+        {% end %}
+        {% if defined(actors) %}
+            -- Values are actor ids; the name arm keeps shared/bookmarked
+            -- pre-id filter URLs working.
+            AND (
+                has(JSONExtract({{ String(actors) }}, 'Array(String)'), actorId)
+                OR has(JSONExtract({{ String(actors) }}, 'Array(String)'), trim(actorName))
+            )
+        {% end %}
+        {% if defined(targets) %}
+            AND arrayExists(
+                x -> has(
+                    JSONExtract({{ String(targets) }}, 'Array(String)'),
+                    JSONExtractString(x, 'id')
+                ),
+                JSONExtractArrayRaw(ifNull(targets, '[]'))
+            )
+        {% end %}
+        {% if defined(actions) %}
+            AND has(
+                JSONExtract({{ String(actions) }}, 'Array(String)'),
+                if(
+                    action = 'DATAROOM_VIEWED'
+                    AND trim(JSONExtractString(metadata, 'source')) = 'file_request_dataroom',
+                    'DATAROOM_FILE_REQUEST_VIEWED',
+                    action
+                )
+            )
+        {% end %}
+        {% if defined(verifiedOnly) and verifiedOnly and verifiedOnly not in ('false', '0', 'False', False, 0) %}
+            -- Verified-only means verified-email viewer visits ONLY:
+            -- unverified viewers and all admin/system rows are excluded.
+            AND actorType = 'VIEWER'
+            AND viewId IN (SELECT viewId FROM verified)
+        {% end %}
+    -- A retried ingest can land twice in MergeTree; report each event once.
+    -- ORDER BY first: the surviving copy is the earliest emit of that id
+    -- (true event time; a late retry must not move it), never scan order.
+    ORDER BY timestamp ASC, id ASC
+    LIMIT 1 BY id

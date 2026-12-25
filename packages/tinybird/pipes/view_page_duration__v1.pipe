@@ -1,0 +1,50 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Dwell time per page for one view, from `page_views__v1`. Retries collapse by
+  event key, ordered by event time, not the random `id`.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH latestByEventKey AS (
+        SELECT
+            pageNumber,
+            versionNumber,
+            argMax(duration, (time, id)) AS duration,
+            argMax(id, id) AS eventId,
+            max(time) AS eventTime
+        FROM page_views__v1
+        WHERE
+            organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            AND viewId = {{ String(viewId, required=True) }}
+            AND pageNumber != 'no-time'
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        GROUP BY documentId, groupId, linkId, viewId, versionNumber, pageNumber, time
+    ),
+    pageViewsDeduped AS (
+        SELECT
+            pageNumber,
+            versionNumber,
+            argMax(duration, eventTime) AS duration
+        FROM latestByEventKey
+        GROUP BY eventId, pageNumber, versionNumber
+    )
+    SELECT
+        pageNumber,
+        sum(duration) AS sumDuration,
+        versionNumber
+    FROM pageViewsDeduped
+    GROUP BY pageNumber, versionNumber
+    HAVING sumDuration > 0
+    ORDER BY toInt32OrZero(pageNumber) ASC
+
+TYPE ENDPOINT

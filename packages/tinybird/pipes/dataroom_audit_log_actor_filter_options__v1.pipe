@@ -1,0 +1,50 @@
+# @license Enterprise
+
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Actor filter options as `(actorId, trimmed actorName)` pairs. The stable
+  `actorId` is the filter value (display names collide and change);
+  `search` is a case-insensitive substring on the name; `include` pins
+  already-selected values, matched by id or legacy name.
+
+NODE endpoint
+SQL >
+    %
+    WITH
+    matches AS (
+        SELECT actorId, trim(actorName) AS actorName
+        FROM dataroom_audit_log_scope__v1
+        WHERE trim(actorName) != '' AND actorId != ''
+            {% if defined(search) %}
+                AND positionCaseInsensitiveUTF8(actorName, {{ String(search) }}) > 0
+            {% end %}
+        GROUP BY actorId, actorName
+        ORDER BY lowerUTF8(actorName) ASC, actorName ASC, actorId ASC
+        {% if defined(limit) %} LIMIT {{ Int32(limit) }} {% end %}
+    ),
+    pinned AS (
+        SELECT actorId, trim(actorName) AS actorName
+        FROM dataroom_audit_log_scope__v1
+        WHERE trim(actorName) != '' AND actorId != ''
+            {% if defined(include) %}
+                AND (
+                    has(JSONExtract({{ String(include) }}, 'Array(String)'), actorId)
+                    OR has(JSONExtract({{ String(include) }}, 'Array(String)'), trim(actorName))
+                )
+            {% else %}
+                AND 0
+            {% end %}
+        GROUP BY actorId, actorName
+    )
+    SELECT actorId, actorName
+    FROM (
+        SELECT actorId, actorName FROM matches
+        UNION ALL
+        SELECT actorId, actorName FROM pinned
+    )
+    GROUP BY actorId, actorName
+    ORDER BY lowerUTF8(actorName) ASC, actorName ASC, actorId ASC
+
+TYPE ENDPOINT

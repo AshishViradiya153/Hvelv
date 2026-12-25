@@ -1,0 +1,41 @@
+# @license Enterprise
+
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Object-storage connection, credential, and import lifecycle events. Paged with
+  LIMIT/OFFSET because the action set is small and bounded.
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT
+        id,
+        formatDateTime(timestamp, '%FT%T.%fZ', 'UTC') AS timestamp,
+        action,
+        actorName,
+        metadata
+    FROM (
+        -- Earliest emit survives dedupe (true event time), matching the
+        -- audit scope pipes; the outer query re-orders newest-first.
+        SELECT id, timestamp, action, actorName, metadata
+        FROM audit_logs__v1 AS a
+        WHERE
+            organizationId = {{ String(organizationId, required=True) }}
+            AND startsWith(action, 'STORAGE_')
+            {% if defined(start) %}
+                AND a.timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(end) %}
+                AND a.timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        ORDER BY a.timestamp ASC, a.id ASC
+        LIMIT 1 BY a.id
+    )
+    ORDER BY timestamp DESC, id DESC
+    LIMIT {{ Int32(limit, 50) }}
+    OFFSET {{ Int32(offset, 0) }}
+
+TYPE ENDPOINT

@@ -1,0 +1,17 @@
+TOKEN "hvelv_ingest" APPEND
+
+DESCRIPTION >
+  Set of verified room visits, read in-Tinybird by `verifiedOnly`. Grants are
+  never revoked, so no version column and no TTL. `viewedAt` is the visit time.
+
+SCHEMA >
+    `viewId` String `json:$.viewId`,
+    `organizationId` String `json:$.organizationId`,
+    `dataroomId` String `json:$.dataroomId`,
+    `viewedAt` DateTime64(3) `json:$.viewedAt`,
+    `time` DateTime64(3) `json:$.time`,
+    `id` String `json:$.id`
+
+ENGINE "ReplacingMergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(viewedAt)"
+ENGINE_SORTING_KEY "organizationId, dataroomId, viewedAt, viewId"

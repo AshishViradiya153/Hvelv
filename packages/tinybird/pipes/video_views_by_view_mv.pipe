@@ -1,0 +1,21 @@
+DESCRIPTION >
+  Materializes `video_views__v1` into its view-keyed projection: played
+  rows only (the only event type any analytics pipe reads), only the
+  columns the view-scoped pipe reads. The organization and view lead the sort key.
+
+NODE transform
+SQL >
+    SELECT
+        organizationId,
+        viewId,
+        documentId,
+        versionNumber,
+        startTime,
+        endTime,
+        time,
+        eventType
+    FROM video_views__v1
+    WHERE eventType = 'played'
+
+TYPE materialized
+DATASOURCE video_views_by_view__v1

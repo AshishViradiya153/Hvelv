@@ -1,0 +1,20 @@
+# @license Enterprise
+
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Distinct audit actions as `(action, metadata source)` pairs so the client can
+  resolve the display name; scans the whole room scope, not the current page.
+
+NODE endpoint
+SQL >
+    %
+    SELECT DISTINCT
+        action,
+        nullIf(trim(JSONExtractString(metadata, 'source')), '') AS source
+    FROM dataroom_audit_log_scope__v1
+    ORDER BY action ASC, source ASC
+    {% if defined(limit) %} LIMIT {{ Int32(limit) }} {% end %}
+
+TYPE ENDPOINT

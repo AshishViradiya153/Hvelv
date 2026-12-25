@@ -1,0 +1,24 @@
+DESCRIPTION >
+  Materializes room `played` events into the room-keyed watch-time projection.
+  Non-played events and rows without a room are never read by this endpoint.
+
+NODE transform
+SQL >
+    SELECT
+        organizationId,
+        dataroomId,
+        documentId,
+        linkId,
+        groupId,
+        viewId,
+        versionNumber,
+        startTime,
+        endTime,
+        time,
+        id
+    FROM video_views__v1
+    WHERE dataroomId != ''
+        AND eventType = 'played'
+
+TYPE materialized
+DATASOURCE video_views_by_room__v1

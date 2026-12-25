@@ -1,0 +1,88 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Device, browser and OS per session, unified across page and video. Resolved from
+  the session's latest event, ordered by event time; `id` only breaks ties in a
+  millisecond.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH events AS (
+        SELECT
+            viewId,
+            id,
+            time,
+            device,
+            browser,
+            os
+        FROM page_views__v1
+        WHERE
+            -- Metadata-only rows carry device info but no engagement; core
+            -- metrics exclude them, so the breakdown must use the same population.
+            pageNumber != 'no-time'
+            AND organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            {% if defined(versionNumbers) %}
+                AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+            {% elif defined(versionNumber) %}
+                AND versionNumber = {{ Int64(versionNumber) }}
+            {% end %}
+            {% if defined(viewIds) %}
+                AND viewId IN {{ Array(viewIds, 'String') }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+
+        UNION ALL
+
+        SELECT
+            viewId,
+            id,
+            time,
+            device,
+            browser,
+            os
+        FROM video_views__v1
+        WHERE
+            organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            AND eventType = 'played'
+            {% if defined(versionNumbers) %}
+                AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+            {% elif defined(versionNumber) %}
+                AND versionNumber = {{ Int64(versionNumber) }}
+            {% end %}
+            {% if defined(viewIds) %}
+                AND viewId IN {{ Array(viewIds, 'String') }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+    )
+    SELECT
+        device,
+        browser,
+        os,
+        count() AS count
+    FROM (
+        SELECT
+            viewId,
+            argMax(device, (time, id)) AS device,
+            argMax(browser, (time, id)) AS browser,
+            argMax(os, (time, id)) AS os
+        FROM events
+        GROUP BY viewId
+    )
+    GROUP BY device, browser, os
+
+TYPE ENDPOINT

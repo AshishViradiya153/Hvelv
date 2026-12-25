@@ -1,0 +1,58 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Per-view, per-version dwell time and page reach from `page_views__v1` (PDF-like
+  documents). Retries collapse by event key, ordered by event time, not `id`.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH latestByEventKey AS (
+        SELECT
+            viewId,
+            versionNumber,
+            pageNumber,
+            argMax(duration, (time, id)) AS duration,
+            argMax(id, id) AS eventId,
+            max(time) AS eventTime
+        FROM page_views__v1
+        WHERE
+            organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            AND pageNumber != 'no-time'
+            {% if defined(viewIds) %}
+                AND viewId IN {{ Array(viewIds, 'String') }}
+            {% end %}
+            {% if defined(versionNumbers) %}
+                AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+            {% elif defined(versionNumber) %}
+                AND versionNumber = {{ Int64(versionNumber) }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        GROUP BY documentId, groupId, linkId, viewId, versionNumber, pageNumber, time
+    ),
+    pageViewsDeduped AS (
+        SELECT
+            viewId,
+            versionNumber,
+            pageNumber,
+            argMax(duration, eventTime) AS duration
+        FROM latestByEventKey
+        GROUP BY eventId, viewId, versionNumber, pageNumber
+    )
+    SELECT
+        viewId,
+        sum(duration) AS sumDuration,
+        uniqExact(pageNumber) AS uniquePagesCount,
+        versionNumber
+    FROM pageViewsDeduped
+    GROUP BY viewId, versionNumber
+
+TYPE ENDPOINT

@@ -1,0 +1,163 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Playback dropoff in dynamic buckets (1/2/5/15/30s by length); each bucket is
+  [startTime, startTime + bucketSize). `uniqueViews` is true reach (views whose
+  furthest point reached the bucket), so the curve is monotonic. `totalViews`
+  counts played segments touching the bucket (replays). Clamped to 4h. The
+  server raises the bucket size when needed so one request never expands past
+  600 buckets per view, and echoes the size it used.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH
+        -- Max seconds one played segment may contribute.
+        14400 AS maxSegmentSeconds,
+        -- Hard ceiling on generated points per view/version.
+        600 AS maxBuckets,
+        playedEvents AS (
+            SELECT
+                viewId,
+                versionNumber,
+                startTime,
+                endTime
+            FROM video_views__v1
+            WHERE
+                organizationId = {{ String(organizationId, required=True) }}
+                AND documentId = {{ String(documentId, required=True) }}
+                AND eventType = 'played'
+                AND endTime > startTime
+                AND (toInt64(endTime) - toInt64(startTime)) >= 1
+                -- Client times are untrusted; cap at 4h to bound bucket generation.
+                AND startTime >= 0
+                AND startTime < maxSegmentSeconds
+                {% if defined(versionNumbers) %}
+                    AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+                {% elif defined(versionNumber) %}
+                    AND versionNumber = {{ Int64(versionNumber, required=True) }}
+                {% end %}
+                {% if defined(since) %}
+                    AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+                {% end %}
+                {% if defined(until) %}
+                    AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+                {% end %}
+                {% if defined(viewIds) %}
+                    AND viewId IN {{ Array(viewIds, 'String') }}
+                {% end %}
+            LIMIT 1 BY viewId, versionNumber, startTime, endTime, time
+        ),
+        globalMaxReach AS (
+            SELECT
+                least(
+                    max(
+                        greatest(
+                            least(
+                                toInt64(endTime),
+                                toInt64(startTime) + maxSegmentSeconds
+                            ),
+                            toInt64(startTime)
+                        )
+                    ),
+                    toInt64(maxSegmentSeconds)
+                ) AS reach
+            FROM playedEvents
+        ),
+        {% if defined(maxReach) %}
+        params AS (
+            SELECT
+                greatest(
+                    {{ Int64(bucketSize, 5) }},
+                    intDiv({{ Int64(maxReach) }} + maxBuckets - 1, maxBuckets)
+                ) AS bucketSeconds
+        ),
+        {% else %}
+        params AS (
+            SELECT
+                greatest(
+                    {{ Int64(bucketSize, 5) }},
+                    intDiv(reach + maxBuckets - 1, maxBuckets)
+                ) AS bucketSeconds
+            FROM globalMaxReach
+        ),
+        {% end %}
+        maxReach AS (
+            SELECT
+                viewId,
+                versionNumber,
+                least(
+                    max(
+                        greatest(
+                            least(
+                                toInt64(endTime),
+                                toInt64(startTime) + maxSegmentSeconds
+                            ),
+                            toInt64(startTime)
+                        )
+                    ),
+                    toInt64(maxSegmentSeconds)
+                ) AS reach
+            FROM playedEvents
+            GROUP BY viewId, versionNumber
+        ),
+        reachBuckets AS (
+            SELECT
+                viewId,
+                versionNumber,
+                bucket
+            FROM maxReach, params
+            ARRAY JOIN range(
+                0,
+                intDiv(
+                    greatest(toInt64(reach) - 1, 0),
+                    params.bucketSeconds
+                ) + 1
+            ) AS bucket
+        ),
+        eventBounds AS (
+            SELECT
+                viewId,
+                versionNumber,
+                intDiv(toInt64(startTime), params.bucketSeconds) AS startBucket,
+                intDiv(
+                    least(
+                        greatest(
+                            least(
+                                toInt64(endTime),
+                                toInt64(startTime) + maxSegmentSeconds
+                            ),
+                            toInt64(startTime)
+                        ),
+                        toInt64(maxSegmentSeconds)
+                    ) + params.bucketSeconds - 1,
+                    params.bucketSeconds
+                ) AS endBucket
+            FROM playedEvents, params
+        ),
+        totalBuckets AS (
+            SELECT
+                viewId,
+                versionNumber,
+                bucket
+            FROM eventBounds
+            ARRAY JOIN range(startBucket, endBucket) AS bucket
+        )
+    SELECT
+        toInt64(bucket) * (SELECT bucketSeconds FROM params) AS startTime,
+        versionNumber,
+        uniqExactIf(viewId, kind = 'unique') AS uniqueViews,
+        countIf(kind = 'total') AS totalViews,
+        -- Echo the effective size so the chart matches the server during deploy skew.
+        (SELECT bucketSeconds FROM params) AS bucketSize
+    FROM (
+        SELECT bucket, versionNumber, viewId, 'unique' AS kind FROM reachBuckets
+        UNION ALL
+        SELECT bucket, versionNumber, viewId, 'total' AS kind FROM totalBuckets
+    )
+    GROUP BY bucket, versionNumber
+    ORDER BY versionNumber ASC, startTime ASC
+
+TYPE ENDPOINT

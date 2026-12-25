@@ -1,0 +1,60 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Disengagement signal over the same view population as the Views KPI: a view
+  that reached a timed page. A view is bounced when its deduplicated dwell
+  stays below the one-second server-side floor. Metadata-only (`no-time`) rows
+  are not views and are excluded.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH dedupedEvents AS (
+        SELECT
+            viewId,
+            argMax(duration, (time, id)) AS duration,
+            argMax(id, id) AS eventId,
+            max(time) AS eventTime
+        FROM page_views__v1
+        WHERE
+            pageNumber != 'no-time'
+            AND organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            {% if defined(versionNumbers) %}
+                AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+            {% elif defined(versionNumber) %}
+                AND versionNumber = {{ Int64(versionNumber, required=True) }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(viewIds) %}
+                AND viewId IN {{ Array(viewIds, 'String') }}
+            {% end %}
+        GROUP BY viewId, viewerId, versionNumber, pageNumber, time
+    ),
+    latestByEvent AS (
+        SELECT
+            viewId,
+            argMax(duration, eventTime) AS duration
+        FROM dedupedEvents
+        GROUP BY eventId, viewId
+    ),
+    dwellByView AS (
+        SELECT
+            viewId,
+            sum(duration) AS totalDuration
+        FROM latestByEvent
+        GROUP BY viewId
+    )
+    SELECT
+        count() AS totalViews,
+        countIf(totalDuration < 1000) AS bouncedViews
+    FROM dwellByView
+
+TYPE ENDPOINT

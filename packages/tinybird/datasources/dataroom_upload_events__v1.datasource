@@ -1,0 +1,17 @@
+DESCRIPTION >
+  Exploded viewer upload targets, one row per uploaded document. The session id
+  comes from audit metadata; the document id comes from the JSON target. Kept
+  separate from document views because they feed different session aggregates.
+
+SCHEMA >
+    `organizationId` String,
+    `dataroomId` String,
+    `viewId` String,
+    `linkId` String,
+    `groupId` String,
+    `uploadId` String,
+    `timestamp` DateTime64(3)
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(timestamp)"
+ENGINE_SORTING_KEY "organizationId, dataroomId, timestamp, viewId, uploadId"
