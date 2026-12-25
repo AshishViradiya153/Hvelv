@@ -1,0 +1,14 @@
+diff --git a/dist/plugins/two-factor/index.mjs b/dist/plugins/two-factor/index.mjs
+index 513d7d5..7109b76 100644
+--- a/dist/plugins/two-factor/index.mjs
++++ b/dist/plugins/two-factor/index.mjs
+@@ -302,7 +302,8 @@ const twoFactor = (options) => {
+ 		options,
+ 		hooks: { after: [{
+ 			matcher(context) {
+-				return signInPaths.has(context.path ?? "");
++				// Hvelv: unified 2FA gate lives in apps/web (twoFactorGate). Stock matcher disabled to avoid duplicate challenge logic.
++				return false;
+ 			},
+ 			handler: createAuthMiddleware(async (ctx) => {
+ 				const data = ctx.context.newSession;

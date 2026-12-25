@@ -1,0 +1,30 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 4b30ae9877af3e5c22b642512c4fb00f84fb5a16..1638179f64ee2aa968d33e6fbd59854950eec49e 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -246,10 +246,10 @@ const generatePasskeyRegistrationOptions = (opts, { maxAgeInSeconds }) => {
+ 			}]
+ 		});
+ 		const registrationExtensions = await resolveExtensions(opts.registration?.extensions, ctx);
+-		const userID = new TextEncoder().encode(generateRandomString(32, "a-z", "0-9"));
++		const userID = new TextEncoder().encode(user.id);
+ 		const baseURLString = typeof ctx.context.options.baseURL === "string" ? ctx.context.options.baseURL : void 0;
+ 		const options = await generateRegistrationOptions({
+-			supportedAlgorithmIDs: opts.registration?.supportedAlgorithmIDs && [...opts.registration.supportedAlgorithmIDs],
++			supportedAlgorithmIDs: [-7, -257],
+ 			rpName: opts.rpName || ctx.context.appName,
+ 			rpID: getRpID(opts, baseURLString),
+ 			userID,
+@@ -364,10 +364,10 @@ const generatePasskeyAuthenticationOptions = (opts, { maxAgeInSeconds }) => crea
+ 		rpID: getRpID(opts, baseURLString),
+ 		userVerification: opts.authenticatorSelection?.userVerification ?? "preferred",
+ 		extensions: authenticationExtensions,
+-		...userPasskeys.length ? { allowCredentials: userPasskeys.map((passkey) => ({
++		allowCredentials: userPasskeys.length ? userPasskeys.map((passkey) => ({
+ 			id: passkey.credentialID,
+ 			transports: passkey.transports?.split(",")
+-		})) } : {}
++		})) : []
+ 	});
+ 	const data = {
+ 		type: "authentication",
