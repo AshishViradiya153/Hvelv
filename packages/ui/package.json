@@ -1,0 +1,140 @@
+{
+  "name": "@hvelv/ui",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/clean.mjs dist packages/ui && pnpm -w exec tsc -p packages/ui/tsconfig.build.json && tsup",
+    "prepare": "pnpm run build",
+    "check-types": "pnpm -w exec tsc --noEmit -p packages/ui/tsconfig.json",
+    "dev": "tsup --watch",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.1",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/modifiers": "^9.0.0",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@extend-ai/react-xlsx": "0.25.0",
+    "@glideapps/glide-data-grid": "6.0.4-alpha24",
+    "@hvelv/shared": "workspace:*",
+    "@libpdf/core": "^0.5.4",
+    "@tanstack/react-table": "^9.3.1",
+    "@tanstack/react-virtual": "^3.14.34",
+    "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
+    "cn": "^0.5.2",
+    "date-fns": "^4.4.0",
+    "destr": "^2.0.5",
+    "input-otp": "^1.5.0",
+    "next-themes": "0.4.6",
+    "radix-ui": "^1.8.4",
+    "react-day-picker": "10.0.2",
+    "react-hook-form": "^7.93.0",
+    "react-linkify-it": "^2.0.0",
+    "react-pdf": "^11.1.0",
+    "react-resizable-panels": "^4.27.2",
+    "react-textarea-autosize": "^8.5.9",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8",
+    "tw-animate-css": "^1.4.0",
+    "use-debounce": "^10.1.1",
+    "vaul": "^1.1.2",
+    "zod": "4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "peerDependencies": {
+    "next": "^16.4.6",
+    "nuqs": "^2.10.2",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "devDependencies": {
+    "@hvelv/eslint-config": "workspace:*",
+    "@hvelv/typescript-config": "workspace:*",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "pdfjs-dist": "6.5.438",
+    "postcss-load-config": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "tsup": "^9.0.0",
+    "typescript": "6.0.3"
+  },
+  "exports": {
+    "./components/*": {
+      "types": "./dist/components/*.d.ts",
+      "import": "./dist/components/*.js"
+    },
+    "./components/icons": {
+      "types": "./dist/components/icons/index.d.ts",
+      "import": "./dist/components/icons/index.js"
+    },
+    "./components/dataTable": {
+      "types": "./dist/components/dataTable/index.d.ts",
+      "import": "./dist/components/dataTable/index.js"
+    },
+    "./hooks/*": {
+      "types": "./dist/hooks/*.d.ts",
+      "import": "./dist/hooks/*.js"
+    },
+    "./lib/*": {
+      "types": "./dist/lib/*.d.ts",
+      "import": "./dist/lib/*.js"
+    },
+    "./types/*": {
+      "types": "./dist/types/*.d.ts",
+      "import": "./dist/types/*.js"
+    },
+    "./context/*": {
+      "types": "./dist/context/*.d.ts",
+      "import": "./dist/context/*.js"
+    },
+    "./config/*": {
+      "types": "./dist/config/*.d.ts",
+      "import": "./dist/config/*.js"
+    },
+    "./pdfViewer": {
+      "types": "./dist/components/pdfViewer.d.ts",
+      "import": "./dist/components/pdfViewer.js"
+    },
+    "./videoPlayer": {
+      "types": "./dist/components/videoPlayer/index.d.ts",
+      "import": "./dist/components/videoPlayer/index.js"
+    },
+    "./xlsxViewer": {
+      "types": "./dist/components/xlsxViewer.d.ts",
+      "import": "./dist/components/xlsxViewer.js"
+    },
+    "./csvViewer": {
+      "types": "./dist/components/csvViewer/index.d.ts",
+      "import": "./dist/components/csvViewer/index.js"
+    },
+    "./editableDataGrid": {
+      "types": "./dist/components/editableDataGrid.d.ts",
+      "import": "./dist/components/editableDataGrid.js"
+    },
+    "./imageViewer": {
+      "types": "./dist/components/imageViewer.d.ts",
+      "import": "./dist/components/imageViewer.js"
+    },
+    "./mediaViewer": {
+      "types": "./dist/components/mediaViewer.d.ts",
+      "import": "./dist/components/mediaViewer.js"
+    },
+    "./globals.css": "./src/styles/globals.css",
+    "./postcss.config": "./postcss.config.mjs"
+  },
+  "files": [
+    "dist",
+    "src/styles",
+    "postcss.config.mjs"
+  ]
+}
