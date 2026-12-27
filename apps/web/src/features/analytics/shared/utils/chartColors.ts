@@ -1,0 +1,21 @@
+/** Version series colors, in order. Charts with more series cycle through these. */
+export const ANALYTICS_CHART_COLORS: string[] = [
+  "var(--primary)",
+  "var(--chart-2)",
+  "var(--chart-6)",
+  "var(--chart-7)",
+  "var(--chart-8)",
+  "var(--chart-9)",
+  "var(--chart-10)",
+  "var(--chart-12)",
+  "var(--chart-13)",
+  "var(--chart-14)",
+  "var(--chart-15)",
+  "var(--chart-16)",
+  "var(--chart-18)",
+  "var(--chart-19)",
+  "oklch(0.52 0.16 250)",
+  "oklch(0.58 0.14 180)",
+  "oklch(0.5 0.15 45)",
+  "oklch(0.55 0.16 300)",
+];
