@@ -1,0 +1,56 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Room KPIs. Session/visitor values come from the recent-visits session set;
+  `totalDownloads` is the room-wide document-row count shared with the overview
+  and most-visited KPIs, so every "Documents Downloaded" tile agrees. The
+  download total is deliberately not narrowed by viewer or verified filters.
+
+NODE endpoint
+SQL >
+    %
+    -- Derive session KPIs from the same filtered sessions as the list and count.
+    SELECT
+        count() AS totalSessions,
+        uniqExactIf(actorId, actorId != '' AND actorId != 'anonymous') AS uniqueViewers,
+        sum(documentsVisited) AS totalDocumentsVisited,
+        (
+            -- One row per downloaded document, deduped by stable id. The same
+            -- count as dataroom_overview_metrics__v1 and Most Visited.
+            SELECT count()
+            FROM (
+                SELECT id, timestamp
+                FROM (
+                    SELECT id, timestamp, linkId, groupId, viewId
+                    FROM downloads__v1
+                    WHERE actorType = 'VIEWER'
+                    AND phase = 'completed'
+                    AND viewId != ''
+                    AND organizationId = {{ String(organizationId, required=True) }}
+                    AND dataroomId = {{ String(dataroomId, required=True) }}
+                    {% if defined(linkId) %}
+                        AND linkId = {{ String(linkId) }}
+                    {% end %}
+                    {% if defined(groupId) %}
+                        AND groupId = {{ String(groupId) }}
+                    {% end %}
+                    ORDER BY timestamp ASC, id ASC
+                    LIMIT 1 BY id
+                )
+                WHERE true
+                    {% if defined(start) %}
+                        AND timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+                    {% end %}
+                    {% if defined(end) %}
+                        AND timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+                    {% end %}
+                    {% if defined(asOf) %}
+                        AND timestamp <= {{ DateTime64(asOf, '2025-12-31 00:00:00.000') }}
+                    {% end %}
+            )
+        ) AS totalDownloads,
+        sum(uploads) AS totalUploads
+    FROM dataroom_recent_sessions__v1
+
+TYPE ENDPOINT

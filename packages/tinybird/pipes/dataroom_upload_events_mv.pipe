@@ -1,0 +1,28 @@
+DESCRIPTION >
+  Materializes viewer upload targets into the room event projection. Only rows
+  with a session id and a real document id are kept.
+
+NODE transform
+SQL >
+    SELECT
+        organizationId,
+        dataroomId,
+        JSONExtractString(metadata, 'viewId') AS viewId,
+        linkId,
+        groupId,
+        JSONExtractString(targetRaw, 'id') AS uploadId,
+        timestamp
+    FROM audit_logs__v1 ARRAY
+    JOIN
+        arrayFilter(
+            x -> JSONExtractString(x, 'type') = 'document',
+            JSONExtractArrayRaw(ifNull(targets, '[]'))
+        ) AS targetRaw
+    WHERE
+        action = 'DATAROOM_VIEWER_DOCUMENT_UPLOADED'
+        AND actorType = 'VIEWER'
+        AND JSONExtractString(metadata, 'viewId') != ''
+        AND JSONExtractString(targetRaw, 'id') != ''
+
+TYPE materialized
+DATASOURCE dataroom_upload_events__v1

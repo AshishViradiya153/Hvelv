@@ -1,0 +1,51 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Viewer labels the list filters on, so every option matches its sessions.
+  Reads the session grain: labels and counts do not need the document,
+  download or upload joins. `search` is case-insensitive; `limit` bounds it.
+
+NODE endpoint
+SQL >
+    %
+    WITH
+    matches AS (
+        SELECT
+            viewerLabel,
+            count() AS sessions
+        FROM dataroom_viewer_sessions__v1
+        WHERE viewerLabel != ''
+            {% if defined(search) %}
+                AND positionCaseInsensitiveUTF8(viewerLabel, {{ String(search) }}) > 0
+            {% end %}
+        GROUP BY viewerLabel
+        ORDER BY lowerUTF8(viewerLabel) ASC, viewerLabel ASC
+        {% if defined(limit) %} LIMIT {{ Int32(limit) }} {% end %}
+    ),
+    pinned AS (
+        SELECT
+            viewerLabel,
+            count() AS sessions
+        FROM dataroom_viewer_sessions__v1
+        WHERE viewerLabel != ''
+            {% if defined(include) %}
+                AND has(
+                    JSONExtract({{ String(include) }}, 'Array(String)'),
+                    viewerLabel
+                )
+            {% else %}
+                AND 0
+            {% end %}
+        GROUP BY viewerLabel
+    )
+    SELECT viewerLabel, max(sessions) AS sessions
+    FROM (
+        SELECT viewerLabel, sessions FROM matches
+        UNION ALL
+        SELECT viewerLabel, sessions FROM pinned
+    )
+    GROUP BY viewerLabel
+    ORDER BY lowerUTF8(viewerLabel) ASC, viewerLabel ASC
+
+TYPE ENDPOINT

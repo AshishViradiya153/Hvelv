@@ -1,0 +1,41 @@
+TOKEN "hvelv_ingest" APPEND
+
+DESCRIPTION >
+  Link click events track when a user clicks on a link that redirects them (external links, internal navigation, etc.)
+  Note: Geo/user agent data is NOT stored here - join with page_views via viewId to get that data.
+
+  Sorted by `viewId` for per-session reads; the document-level metrics pipe
+  aggregates by `organizationId`/`documentId`. `dataroomId` is kept for joins.
+
+SCHEMA >
+    `id` String `json:$.id`,
+    `timestamp` DateTime64(3) `json:$.timestamp`,
+    `linkId` String `json:$.linkId`,
+    `viewId` String `json:$.viewId` DEFAULT '',
+    `viewerId` String `json:$.viewerId` DEFAULT '',
+    `documentId` String `json:$.documentId` DEFAULT '',
+    `dataroomId` String `json:$.dataroomId` DEFAULT '',
+    `organizationId` String `json:$.organizationId` DEFAULT '',
+    `pageNumber` LowCardinality(String) `json:$.pageNumber`,
+    `versionNumber` Int32 `json:$.versionNumber`,
+    `href` String `json:$.href`,
+    `redirectUrl` String `json:$.redirectUrl`,
+    # Referrer is the page with the click, not the view referrer.
+    `referer` String `json:$.referer`,
+    `refererUrl` String `json:$.refererUrl`
+
+# Live data used UInt16; widen it when moving to the Int32 schema.
+FORWARD_QUERY >
+    SELECT id, timestamp, linkId, viewId, viewerId, documentId, dataroomId,
+        organizationId, pageNumber,
+        CAST(versionNumber, 'Int32') AS versionNumber,
+        href, redirectUrl, referer, refererUrl
+
+# Per-session reads use the key; bloom filters cover the org/document path.
+INDEXES >
+    idx_organization organizationId TYPE bloom_filter GRANULARITY 4
+    idx_document documentId TYPE bloom_filter GRANULARITY 4
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(timestamp)"
+ENGINE_SORTING_KEY "viewId, timestamp, id"

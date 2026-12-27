@@ -1,0 +1,40 @@
+{
+  "name": "@hvelv/env",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "browser": "./dist/src/serverOnly.js",
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./schemas": {
+      "types": "./dist/src/schemas.d.ts",
+      "import": "./dist/src/schemas.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/src/serverOnly.js"
+  ],
+  "scripts": {
+    "build": "pnpm -w exec tsc -p packages/env/tsconfig.build.json",
+    "prepare": "pnpm run build",
+    "check-types": "pnpm -w exec tsc --noEmit --project packages/env/tsconfig.json",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "dependencies": {
+    "@t3-oss/env-core": "^0.13.11",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@hvelv/eslint-config": "workspace:*",
+    "@hvelv/typescript-config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "typescript": "6.0.3"
+  },
+  "files": [
+    "dist"
+  ]
+}

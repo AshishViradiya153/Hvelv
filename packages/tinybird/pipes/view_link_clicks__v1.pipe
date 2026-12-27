@@ -1,0 +1,31 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Links clicked during one view. `versionNumber` is Int32, so cast to Int64; a
+  narrower cast overflows above 32767.
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT
+        id,
+        formatDateTime(timestamp, '%FT%T.%fZ', 'UTC') AS timestamp,
+        pageNumber,
+        versionNumber,
+        href,
+        redirectUrl
+    FROM link_clicks__v1
+    WHERE organizationId = {{ String(organizationId, required=True) }}
+        AND viewId = {{ String(viewId, required=True) }}
+        {% if defined(linkId) %}
+        AND linkId = {{ String(linkId) }}
+        {% end %}
+        {% if defined(versionNumber) %}
+        AND versionNumber = {{ Int64(versionNumber) }}
+        {% end %}
+    ORDER BY timestamp ASC
+    LIMIT 1 BY id
+
+TYPE ENDPOINT

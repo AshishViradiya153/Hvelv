@@ -1,0 +1,23 @@
+DESCRIPTION >
+  Materializes room page views into the room-keyed dwell projection. Rows
+  without a room are never read by the room endpoint.
+
+NODE transform
+SQL >
+    SELECT
+        organizationId,
+        dataroomId,
+        documentId,
+        linkId,
+        groupId,
+        viewId,
+        versionNumber,
+        pageNumber,
+        duration,
+        time,
+        id
+    FROM page_views__v1
+    WHERE dataroomId != ''
+
+TYPE materialized
+DATASOURCE page_views_by_room__v1

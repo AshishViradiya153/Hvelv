@@ -1,0 +1,55 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Per-document views from the exploded document-view event projection. Returns
+  every document in scope; ranking, filtering and paging happen over the whole
+  bounded set.
+
+NODE documentViews
+SQL >
+
+    %
+    SELECT
+        viewId,
+        actorId,
+        timestamp,
+        documentId
+    FROM (
+        -- Audit ingest retries reinsert the same target; keep one row per event and document.
+        SELECT
+            viewId,
+            actorId,
+            linkId,
+            groupId,
+            timestamp,
+            documentId
+        FROM dataroom_document_view_events__v1
+        WHERE
+        true
+        {% if defined(start) %}
+            AND timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(end) %}
+            AND timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        AND organizationId = {{ String(organizationId, required=True) }}
+        AND dataroomId = {{ String(dataroomId, required=True) }}
+        {% if defined(linkId) %} AND linkId = {{ String(linkId) }} {% end %}
+        {% if defined(groupId) %} AND groupId = {{ String(groupId) }} {% end %}
+        ORDER BY timestamp DESC, id DESC
+        LIMIT 1 BY id, documentId
+    )
+
+NODE endpoint
+SQL >
+    %
+    SELECT
+        documentId,
+        count() AS views,
+        uniqExactIf(actorId, actorId != '' AND actorId != 'anonymous') AS visitors,
+        formatDateTime(max(timestamp), '%FT%T.%fZ', 'UTC') AS lastViewed
+    FROM documentViews
+    GROUP BY documentId
+
+TYPE ENDPOINT

@@ -1,0 +1,78 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  One row per room session with everything the recent-visits list filters, sorts
+  and shows: identity, labels, documents, downloads and uploads. Shared by the
+  list, count and viewer filter options.
+
+NODE sessions
+SQL >
+
+    %
+    WITH
+    visits AS (
+        SELECT
+            viewId,
+            visitedAt AS firstVisited,
+            lastVisitedAt AS lastVisited,
+            actorId,
+            actorName,
+            metadata,
+            viewerName,
+            viewerEmail,
+            viewerLabel
+        FROM dataroom_viewer_sessions__v1
+    ),
+    docViews AS (
+        SELECT
+            viewId,
+            uniqExact(documentId) AS documentsVisited,
+            groupUniqArray(documentId) AS documentIds
+        FROM dataroom_visit_document_views__v1
+        GROUP BY viewId
+    ),
+    downloadCounts AS (
+        SELECT viewId, count() AS downloads
+        FROM dataroom_visit_downloads_scope__v1
+        GROUP BY viewId
+    ),
+    uploadDocs AS (
+        SELECT
+            viewId,
+            groupUniqArray(uploadId) AS uploadIds
+        FROM dataroom_upload_events__v1
+        WHERE
+            organizationId = {{ String(organizationId, required=True) }}
+            AND dataroomId = {{ String(dataroomId, required=True) }}
+            {% if defined(start) %}
+                AND timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(end) %}
+                AND timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(asOf) %}
+                AND timestamp <= {{ DateTime64(asOf, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        GROUP BY viewId
+    )
+    SELECT
+        l.viewId AS viewId,
+        l.firstVisited AS firstVisited,
+        l.lastVisited AS lastVisited,
+        l.actorId AS actorId,
+        l.actorName AS actorName,
+        l.metadata AS metadata,
+        l.viewerName AS viewerName,
+        l.viewerEmail AS viewerEmail,
+        l.viewerLabel AS viewerLabel,
+        lowerUTF8(l.viewerLabel) AS viewerSort,
+        coalesce(d.documentsVisited, 0) AS documentsVisited,
+        coalesce(d.documentIds, []) AS documentIds,
+        coalesce(dl.downloads, 0) AS downloads,
+        coalesce(u.uploadIds, []) AS uploadIds,
+        length(uploadIds) AS uploads
+    FROM visits l
+    LEFT JOIN docViews d ON l.viewId = d.viewId
+    LEFT JOIN downloadCounts dl ON l.viewId = dl.viewId
+    LEFT JOIN uploadDocs u ON l.viewId = u.viewId

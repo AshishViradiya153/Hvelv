@@ -1,0 +1,94 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Single-row room overview: session views, distinct viewers, document views and
+  downloads. Session views count events, so they can differ from the recent-visits
+  session count; filters share the same scopes.
+
+NODE endpoint
+SQL >
+
+    %
+    {% set verified_filter = defined(verifiedOnly) and verifiedOnly and verifiedOnly not in ('false', '0', 'False', False, 0) %}
+    {% if verified_filter %}
+    WITH verified AS (
+        SELECT viewId FROM dataroom_verified_views__v1
+    )
+    {% end %}
+    SELECT
+        countIf(action IN ('DATAROOM_VIEWED', 'DATAROOM_FILE_REQUEST_VIEWED')) AS totalViews,
+        uniqExactIf(
+            actorId,
+            action IN ('DATAROOM_VIEWED', 'DATAROOM_FILE_REQUEST_VIEWED')
+            AND actorId != ''
+            AND actorId != 'anonymous'
+        ) AS uniqueViewers,
+        (
+            -- One row per viewed document target, matching Most Visited.
+            SELECT count()
+            FROM (
+                SELECT documentId
+                FROM dataroom_document_view_events__v1
+                WHERE organizationId = {{ String(organizationId, required=True) }}
+                AND dataroomId = {{ String(dataroomId, required=True) }}
+                {% if defined(linkId) %}
+                    AND linkId = {{ String(linkId) }}
+                {% end %}
+                {% if defined(groupId) %}
+                    AND groupId = {{ String(groupId) }}
+                {% end %}
+                {% if defined(start) %}
+                    AND timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+                {% end %}
+                {% if defined(end) %}
+                    AND timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+                {% end %}
+                {% if defined(asOf) %}
+                    AND timestamp <= {{ DateTime64(asOf, '2025-12-31 00:00:00.000') }}
+                {% end %}
+                {% if verified_filter %}
+                    AND viewId IN (SELECT viewId FROM verified)
+                {% end %}
+                ORDER BY timestamp ASC, id ASC
+                LIMIT 1 BY id, documentId
+            )
+        ) AS documentsViewed,
+        (
+            -- Room-wide downloads, one row per downloaded document. This total
+            -- is deliberately independent of the verified filter, like the
+            -- Recent Visits and Most Visited "Documents Downloaded" tiles.
+            SELECT count()
+            FROM (
+                SELECT id, timestamp FROM (
+                    SELECT id, timestamp, linkId, groupId, viewId
+                    FROM downloads__v1
+                    WHERE actorType = 'VIEWER'
+                    AND phase = 'completed'
+                    AND viewId != ''
+                    AND organizationId = {{ String(organizationId, required=True) }}
+                    AND dataroomId = {{ String(dataroomId, required=True) }}
+                    {% if defined(linkId) %}
+                        AND linkId = {{ String(linkId) }}
+                    {% end %}
+                    {% if defined(groupId) %}
+                        AND groupId = {{ String(groupId) }}
+                    {% end %}
+                    ORDER BY timestamp ASC, id ASC
+                    LIMIT 1 BY id
+                )
+                WHERE true
+                    {% if defined(start) %}
+                        AND timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+                    {% end %}
+                    {% if defined(end) %}
+                        AND timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+                    {% end %}
+                    {% if defined(asOf) %}
+                        AND timestamp <= {{ DateTime64(asOf, '2025-12-31 00:00:00.000') }}
+                    {% end %}
+            )
+        ) AS downloads
+    FROM dataroom_visit_audit_scope__v1
+
+TYPE ENDPOINT

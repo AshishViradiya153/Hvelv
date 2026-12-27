@@ -1,0 +1,38 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  One row per document touched by a session, from the room event projection.
+  All audit filtering (action, viewer, non-empty ids) already happened at
+  ingest; this node applies the request's room/link/group/time/verified scope.
+
+NODE scope
+SQL >
+
+    %
+    {% if defined(verifiedOnly) and verifiedOnly and verifiedOnly not in ('false', '0', 'False', False, 0) %}
+    WITH verified AS (
+        SELECT viewId FROM dataroom_verified_views__v1
+    )
+    {% end %}
+    SELECT
+        viewId,
+        documentId
+    FROM dataroom_document_view_events__v1
+    WHERE
+        organizationId = {{ String(organizationId, required=True) }}
+        AND dataroomId = {{ String(dataroomId, required=True) }}
+        {% if defined(linkId) %} AND linkId = {{ String(linkId) }} {% end %}
+        {% if defined(groupId) %} AND groupId = {{ String(groupId) }} {% end %}
+        {% if defined(start) %}
+            AND timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(end) %}
+            AND timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(asOf) %}
+            AND timestamp <= {{ DateTime64(asOf, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(verifiedOnly) and verifiedOnly and verifiedOnly not in ('false', '0', 'False', False, 0) %}
+            AND viewId IN (SELECT viewId FROM verified)
+        {% end %}

@@ -1,0 +1,52 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Viewer audit events for a room, shared by the recent-visits metrics and
+  document-view pipes. Single node on purpose: other pipes read it with `FROM`.
+  `verifiedOnly` reads the room's proven visits from Tinybird.
+
+NODE scope
+SQL >
+
+    %
+    {% if defined(verifiedOnly) and verifiedOnly and verifiedOnly not in ('false', '0', 'False', False, 0) %}
+    WITH verified AS (
+        SELECT viewId FROM dataroom_verified_views__v1
+    )
+    {% end %}
+    SELECT
+        id,
+        timestamp,
+        action,
+        viewId,
+        actorId,
+        actorName,
+        targets,
+        metadata
+    FROM audit_logs__v1
+    WHERE
+        actorType = 'VIEWER'
+        AND action IN ('DATAROOM_VIEWED', 'DATAROOM_FILE_REQUEST_VIEWED', 'DATAROOM_DOCUMENT_VIEWED')
+        AND viewId != ''
+        {% if defined(start) %}
+            AND timestamp >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(end) %}
+            AND timestamp < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(asOf) %}
+            AND timestamp <= {{ DateTime64(asOf, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        AND organizationId = {{ String(organizationId, required=True) }}
+        AND dataroomId = {{ String(dataroomId, required=True) }}
+        {% if defined(linkId) %} AND linkId = {{ String(linkId) }} {% end %}
+        {% if defined(groupId) %} AND groupId = {{ String(groupId) }} {% end %}
+        {% if defined(verifiedOnly) and verifiedOnly and verifiedOnly not in ('false', '0', 'False', False, 0) %}
+            AND viewId IN (SELECT viewId FROM verified)
+        {% end %}
+    -- Retried audit ingest can duplicate a stable id in MergeTree.
+    -- ORDER BY first so the survivor is the earliest emit (true event
+    -- time), not whatever scan order happens to surface.
+    ORDER BY timestamp ASC, id ASC
+    LIMIT 1 BY id

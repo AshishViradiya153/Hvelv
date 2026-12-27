@@ -1,0 +1,50 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Click-only headline metrics for a link document: total external-link opens
+  and the distinct visitors behind them. Link viewers have no dwell time.
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT
+        count() AS totalClicks,
+        {% if visitorKeys == '1' %}
+        groupUniqArrayIf(
+            if(viewerId != '', viewerId, viewId),
+            viewerId != '' OR viewId != ''
+        ) AS visitorKeys
+        {% else %}
+        uniqExactIf(
+            if(viewerId != '', viewerId, viewId),
+            viewerId != '' OR viewId != ''
+        ) AS uniqueVisitors
+        {% end %}
+    FROM (
+        SELECT id, viewerId, viewId
+        FROM link_clicks__v1
+    WHERE organizationId = {{ String(organizationId, required=True) }}
+        AND documentId = {{ String(documentId, required=True) }}
+        {% if defined(linkId) %}
+        AND linkId = {{ String(linkId) }}
+        {% end %}
+        {% if defined(versionNumbers) %}
+        AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+        {% end %}
+        {% if defined(since) %}
+        AND timestamp >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(until) %}
+        AND timestamp < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(viewIds) %}
+        AND viewId IN {{ Array(viewIds, 'String') }}
+        {% end %}
+
+        -- A retried click keeps its id; count it once.
+        LIMIT 1 BY id
+    )
+
+TYPE ENDPOINT

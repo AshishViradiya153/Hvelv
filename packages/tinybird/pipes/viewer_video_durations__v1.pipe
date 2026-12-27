@@ -1,0 +1,119 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Per-document watch time for one contact from the viewer-keyed projection,
+  scoped to their non-archived view ids. Unique duration merges overlapping
+  intervals per view (exact, O(n log n), clamped to 4h).
+
+NODE endpoint
+SQL >
+    %
+    WITH
+    playedEvents AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            startTime,
+            endTime
+        FROM video_views_by_viewer__v1
+        WHERE
+            eventType = 'played'
+            AND (toInt64(endTime) - toInt64(startTime)) >= 1
+            AND organizationId = {{ String(organizationId, required=True) }}
+            AND viewerId = {{ String(viewerId, required=True) }}
+            AND viewId IN {{ Array(viewIds, 'String') }}
+            {% if defined(documentIds) %}
+                AND documentId IN {{ Array(documentIds, 'String') }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        -- Include the document: one view can watch two documents with the
+        -- same offsets in the same millisecond.
+        LIMIT 1 BY documentId, viewId, versionNumber, startTime, endTime, time
+    ),
+    totalByView AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            sum(
+                least(
+                    greatest(toInt64(endTime) - toInt64(startTime), 0),
+                    14400
+                )
+            ) AS totalSeconds
+        FROM playedEvents
+        GROUP BY documentId, viewId, versionNumber
+    ),
+    intervals AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            arraySort(
+                x -> x.1,
+                groupArray(tuple(
+                    greatest(toInt64(startTime), 0),
+                    greatest(
+                        least(
+                            toInt64(endTime),
+                            toInt64(startTime) + 14400
+                        ),
+                        toInt64(startTime)
+                    )
+                ))
+            ) AS segments
+        FROM playedEvents
+        GROUP BY documentId, viewId, versionNumber
+    ),
+    unions AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            arrayFold(
+                (acc, seg) -> if(
+                    tupleElement(seg, 1) <= tupleElement(acc, 2),
+                    tuple(
+                        tupleElement(acc, 1),
+                        greatest(tupleElement(acc, 2), tupleElement(seg, 2)),
+                        tupleElement(acc, 3)
+                    ),
+                    tuple(
+                        tupleElement(seg, 1),
+                        tupleElement(seg, 2),
+                        tupleElement(acc, 3)
+                            + tupleElement(acc, 2)
+                            - tupleElement(acc, 1)
+                    )
+                ),
+                segments,
+                tuple(toInt64(0), toInt64(0), toInt64(0))
+            ) AS acc
+        FROM intervals
+    ),
+    uniqueByView AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            tupleElement(acc, 3)
+                + tupleElement(acc, 2)
+                - tupleElement(acc, 1) AS uniqueSeconds
+        FROM unions
+    )
+    SELECT
+        t.documentId,
+        sum(t.totalSeconds) * 1000 AS sumDuration,
+        toInt64(sum(coalesce(u.uniqueSeconds, 0))) * 1000 AS uniqueDuration
+    FROM totalByView AS t
+    LEFT JOIN uniqueByView AS u USING (documentId, viewId, versionNumber)
+    GROUP BY t.documentId
+
+TYPE ENDPOINT

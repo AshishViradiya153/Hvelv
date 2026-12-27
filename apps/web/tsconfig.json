@@ -1,0 +1,21 @@
+{
+  "extends": "@hvelv/typescript-config/nextjs.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "declaration": false,
+    "declarationMap": false,
+    "incremental": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@lingui/react/macro": ["./node_modules/@lingui/react/macro/index.d.mts"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": [
+    "node_modules",
+    ".next",
+    "dist",
+    "lingui.config.ts",
+    "trigger.config.ts"
+  ]
+}

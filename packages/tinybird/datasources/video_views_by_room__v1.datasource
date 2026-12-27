@@ -1,0 +1,21 @@
+DESCRIPTION >
+  Room-keyed projection of `played` events from `video_views__v1` for
+  per-document watch time. Document-keyed source scans become one contiguous
+  organization/room range. `id` is kept for traceability.
+
+SCHEMA >
+    `organizationId` String,
+    `dataroomId` String,
+    `documentId` String,
+    `linkId` String,
+    `groupId` String,
+    `viewId` String,
+    `versionNumber` Int32,
+    `startTime` Int32,
+    `endTime` Int32,
+    `time` DateTime64(3),
+    `id` String
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(time)"
+ENGINE_SORTING_KEY "organizationId, dataroomId, documentId, time, viewId, versionNumber, startTime, endTime"

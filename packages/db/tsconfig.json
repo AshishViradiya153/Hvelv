@@ -1,0 +1,12 @@
+{
+  "extends": "@hvelv/typescript-config/node-library.json",
+  "compilerOptions": {
+    "paths": {
+      "@hvelv/db/*": ["./src/*"]
+    },
+    "rootDir": ".",
+    "outDir": "./dist"
+  },
+  "include": ["."],
+  "exclude": ["node_modules", "dist"]
+}

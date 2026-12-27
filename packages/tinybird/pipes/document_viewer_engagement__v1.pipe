@@ -1,0 +1,172 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Per-view engagement rows carrying the event viewer id, for viewer-level
+  roll-ups on one document. Only raw durations and reach leave Tinybird: the
+  completion percentage uses version lengths/pages from Postgres and keeps the
+  same formula as the document core metrics. `kind` picks the event source.
+
+NODE endpoint
+SQL >
+    %
+    {% if kind == 'video' %}
+    WITH
+    playedEvents AS (
+        SELECT
+            viewerId,
+            viewId,
+            versionNumber,
+            startTime,
+            endTime,
+            time
+        FROM video_views__v1
+        WHERE
+            eventType = 'played'
+            AND (toInt64(endTime) - toInt64(startTime)) >= 1
+            AND organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            {% if defined(versionNumbers) %}
+                AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+            {% elif defined(versionNumber) %}
+                AND versionNumber = {{ Int64(versionNumber) }}
+            {% end %}
+            {% if defined(viewIds) %}
+                AND viewId IN {{ Array(viewIds, 'String') }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        -- Retries share the event time and segment; keep one row per event.
+        LIMIT 1 BY viewId, versionNumber, startTime, endTime, time
+    ),
+    totalByView AS (
+        SELECT
+            viewerId,
+            viewId,
+            versionNumber,
+            sum(least(
+                greatest(toInt64(endTime) - toInt64(startTime), 0),
+                14400
+            )) AS totalSeconds
+        FROM playedEvents
+        GROUP BY viewerId, viewId, versionNumber
+    ),
+    intervals AS (
+        SELECT
+            viewerId,
+            viewId,
+            versionNumber,
+            arraySort(
+                x -> x.1,
+                groupArray(tuple(
+                    greatest(toInt64(startTime), 0),
+                    greatest(
+                        least(toInt64(endTime), toInt64(startTime) + 14400),
+                        toInt64(startTime)
+                    )
+                ))
+            ) AS segments
+        FROM playedEvents
+        GROUP BY viewerId, viewId, versionNumber
+    ),
+    unions AS (
+        SELECT
+            viewerId,
+            viewId,
+            versionNumber,
+            arrayFold(
+                (acc, seg) -> if(
+                    tupleElement(seg, 1) <= tupleElement(acc, 2),
+                    tuple(
+                        tupleElement(acc, 1),
+                        greatest(tupleElement(acc, 2), tupleElement(seg, 2)),
+                        tupleElement(acc, 3)
+                    ),
+                    tuple(
+                        tupleElement(seg, 1),
+                        tupleElement(seg, 2),
+                        tupleElement(acc, 3)
+                            + tupleElement(acc, 2)
+                            - tupleElement(acc, 1)
+                    )
+                ),
+                segments,
+                tuple(toInt64(0), toInt64(0), toInt64(0))
+            ) AS acc
+        FROM intervals
+    )
+    SELECT
+        t.viewerId AS viewerId,
+        t.viewId AS viewId,
+        t.versionNumber AS versionNumber,
+        t.totalSeconds * 1000 AS sumDuration,
+        toInt64(0) AS uniquePagesCount,
+        toInt64(coalesce(u.uniqueSeconds, 0)) * 1000 AS uniqueDuration
+    FROM totalByView AS t
+    LEFT JOIN (
+        SELECT
+            viewerId,
+            viewId,
+            versionNumber,
+            tupleElement(acc, 3) + tupleElement(acc, 2)
+                - tupleElement(acc, 1) AS uniqueSeconds
+        FROM unions
+    ) AS u USING (viewerId, viewId, versionNumber)
+    {% else %}
+    WITH
+    latestByEventKey AS (
+        SELECT
+            viewerId,
+            viewId,
+            versionNumber,
+            pageNumber,
+            argMax(duration, (time, id)) AS duration,
+            argMax(id, id) AS eventId,
+            max(time) AS eventTime
+        FROM page_views__v1
+        WHERE
+            pageNumber != 'no-time'
+            AND organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            {% if defined(versionNumbers) %}
+                AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+            {% elif defined(versionNumber) %}
+                AND versionNumber = {{ Int64(versionNumber) }}
+            {% end %}
+            {% if defined(viewIds) %}
+                AND viewId IN {{ Array(viewIds, 'String') }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        GROUP BY viewerId, viewId, versionNumber, pageNumber, time
+    ),
+    pageViews AS (
+        SELECT
+            viewerId,
+            viewId,
+            versionNumber,
+            pageNumber,
+            argMax(duration, eventTime) AS duration
+        FROM latestByEventKey
+        GROUP BY eventId, viewerId, viewId, versionNumber, pageNumber
+    )
+    SELECT
+        viewerId,
+        viewId,
+        versionNumber,
+        sum(duration) AS sumDuration,
+        uniqExact(pageNumber) AS uniquePagesCount,
+        toInt64(0) AS uniqueDuration
+    FROM pageViews
+    GROUP BY viewerId, viewId, versionNumber
+    {% end %}
+
+TYPE ENDPOINT

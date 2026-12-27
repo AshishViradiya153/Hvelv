@@ -1,0 +1,52 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Per-document dwell time for one contact from the viewer-keyed projection,
+  scoped to their non-archived view ids; one row per document.
+
+NODE endpoint
+SQL >
+    %
+    WITH
+    latestByEventKey AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            pageNumber,
+            argMax(duration, (time, id)) AS duration,
+            argMax(id, id) AS eventId,
+            max(time) AS eventTime
+        FROM page_views_by_viewer__v1
+        WHERE
+            organizationId = {{ String(organizationId, required=True) }}
+            AND viewerId = {{ String(viewerId, required=True) }}
+            AND pageNumber != 'no-time'
+            AND viewId IN {{ Array(viewIds, 'String') }}
+            {% if defined(documentIds) %}
+                AND documentId IN {{ Array(documentIds, 'String') }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        GROUP BY documentId, viewId, versionNumber, pageNumber, time
+    ),
+    pageViews AS (
+        SELECT
+            documentId,
+            viewId,
+            argMax(duration, eventTime) AS duration
+        FROM latestByEventKey
+        GROUP BY eventId, documentId, viewId
+    )
+    SELECT
+        documentId,
+        sum(duration) AS sumDuration
+    FROM pageViews
+    GROUP BY documentId
+
+TYPE ENDPOINT

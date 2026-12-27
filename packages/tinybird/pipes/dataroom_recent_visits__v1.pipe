@@ -1,0 +1,61 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Room recent visits, one row per session. `sortBy` and `sortDesc` select the
+  order; `(sortValue, viewId)` is total, so the keyset cursor cannot skip or
+  repeat rows while new visits arrive.
+
+NODE endpoint
+SQL >
+    %
+    {% set sortCol = 'lastVisited' %}
+    {% if defined(sortBy) and sortBy in ('lastVisited', 'firstVisited', 'documentsVisited', 'downloads', 'uploads', 'viewerSort') %}
+        {% set sortCol = sortBy %}
+    {% end %}
+    {% set desc = True %}
+    {% if defined(sortDesc) and sortDesc in ('false', 'False', '0', False, 0) %}
+        {% set desc = False %}
+    {% end %}
+    SELECT
+        viewId,
+        formatDateTime(firstVisited, '%FT%T.%fZ', 'UTC') AS firstVisited,
+        formatDateTime(lastVisited, '%FT%T.%fZ', 'UTC') AS lastVisited,
+        actorId,
+        actorName,
+        metadata,
+        viewerName,
+        viewerEmail,
+        documentsVisited,
+        documentIds,
+        downloads,
+        uploads,
+        uploadIds,
+        toString(sortKey) AS sortValue
+    -- The key is chosen a level down: the outputs above shadow the time columns.
+    FROM (
+        SELECT *, {{ column(sortCol) }} AS sortKey
+        FROM dataroom_recent_sessions__v1
+    )
+    WHERE 1
+        {% if defined(cursorValue) and defined(cursorId) %}
+            AND (sortKey, viewId) {% if desc %}<{% else %}>{% end %} (
+                {% if sortCol in ('lastVisited', 'firstVisited') %}
+                    parseDateTime64BestEffort({{ String(cursorValue) }}, 3, 'UTC')
+                {% elif sortCol == 'viewerSort' %}
+                    {{ String(cursorValue) }}
+                {% else %}
+                    toUInt64OrZero({{ String(cursorValue) }})
+                {% end %},
+                {{ String(cursorId) }}
+            )
+        {% end %}
+    {% if desc %}
+        ORDER BY sortKey DESC, viewId DESC
+    {% else %}
+        ORDER BY sortKey ASC, viewId ASC
+    {% end %}
+    {% if defined(limit) %} LIMIT {{ Int32(limit) }} {% end %}
+    {% if not defined(cursorValue) and defined(offset) %} OFFSET {{ Int32(offset) }} {% end %}
+
+TYPE ENDPOINT

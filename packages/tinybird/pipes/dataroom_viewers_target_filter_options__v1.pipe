@@ -1,0 +1,46 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Target labels the audit viewers list filters on. `search` is a case-insensitive
+  substring; `limit` bounds one answer.
+
+NODE endpoint
+SQL >
+    %
+    WITH
+    matches AS (
+        SELECT targetLabel, count() AS sessions
+        FROM dataroom_viewer_sessions__v1
+        WHERE targetLabel != ''
+            {% if defined(search) %}
+                AND positionCaseInsensitiveUTF8(targetLabel, {{ String(search) }}) > 0
+            {% end %}
+        GROUP BY targetLabel
+        ORDER BY lowerUTF8(targetLabel) ASC, targetLabel ASC
+        {% if defined(limit) %} LIMIT {{ Int32(limit) }} {% end %}
+    ),
+    pinned AS (
+        SELECT targetLabel, count() AS sessions
+        FROM dataroom_viewer_sessions__v1
+        WHERE targetLabel != ''
+            {% if defined(include) %}
+                AND has(
+                    JSONExtract({{ String(include) }}, 'Array(String)'),
+                    targetLabel
+                )
+            {% else %}
+                AND 0
+            {% end %}
+        GROUP BY targetLabel
+    )
+    SELECT targetLabel, max(sessions) AS sessions
+    FROM (
+        SELECT targetLabel, sessions FROM matches
+        UNION ALL
+        SELECT targetLabel, sessions FROM pinned
+    )
+    GROUP BY targetLabel
+    ORDER BY lowerUTF8(targetLabel) ASC, targetLabel ASC
+
+TYPE ENDPOINT

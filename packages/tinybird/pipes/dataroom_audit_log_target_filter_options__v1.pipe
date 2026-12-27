@@ -1,0 +1,64 @@
+# @license Enterprise
+
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Distinct audit targets `(type, id, name)` in the room scope for the
+  target filter. `id` is the filter value (stable across renames);
+  `search` matches name or id substring, case-insensitive; `include`
+  pins already-selected ids.
+
+NODE endpoint
+SQL >
+    %
+    WITH
+    matches AS (
+        SELECT
+            JSONExtractString(t, 'type') AS targetType,
+            JSONExtractString(t, 'id') AS targetId,
+            argMin(
+                nullIf(trim(JSONExtractString(JSONExtractRaw(t, 'metadata'), 'name')), ''),
+                timestamp
+            ) AS targetName
+        FROM dataroom_audit_log_scope__v1
+        ARRAY JOIN JSONExtractArrayRaw(ifNull(targets, '[]')) AS t
+        WHERE targetType != '' AND targetType != 'dataroom' AND targetId != ''
+            {% if defined(search) %}
+                AND (
+                    positionCaseInsensitiveUTF8(targetName, {{ String(search) }}) > 0
+                    OR positionCaseInsensitiveUTF8(targetId, {{ String(search) }}) > 0
+                )
+            {% end %}
+        GROUP BY targetType, targetId
+        ORDER BY lowerUTF8(targetName) ASC, targetName ASC, targetId ASC
+        {% if defined(limit) %} LIMIT {{ Int32(limit) }} {% end %}
+    ),
+    pinned AS (
+        SELECT
+            JSONExtractString(t, 'type') AS targetType,
+            JSONExtractString(t, 'id') AS targetId,
+            argMin(
+                nullIf(trim(JSONExtractString(JSONExtractRaw(t, 'metadata'), 'name')), ''),
+                timestamp
+            ) AS targetName
+        FROM dataroom_audit_log_scope__v1
+        ARRAY JOIN JSONExtractArrayRaw(ifNull(targets, '[]')) AS t
+        WHERE targetType != '' AND targetType != 'dataroom' AND targetId != ''
+            {% if defined(include) %}
+                AND has(JSONExtract({{ String(include) }}, 'Array(String)'), targetId)
+            {% else %}
+                AND 0
+            {% end %}
+        GROUP BY targetType, targetId
+    )
+    SELECT targetType, targetId, targetName
+    FROM (
+        SELECT targetType, targetId, targetName FROM matches
+        UNION ALL
+        SELECT targetType, targetId, targetName FROM pinned
+    )
+    GROUP BY targetType, targetId, targetName
+    ORDER BY lowerUTF8(targetName) ASC, targetName ASC, targetId ASC
+
+TYPE ENDPOINT

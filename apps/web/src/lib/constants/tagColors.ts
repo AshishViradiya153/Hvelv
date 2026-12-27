@@ -1,0 +1,25 @@
+import { msg } from "@lingui/core/macro";
+
+export const TAG_COLORS = [
+  { value: "#737373", label: msg`Gray` },
+  { value: "#FB2C36", label: msg`Red` },
+  { value: "#FF6900", label: msg`Orange` },
+  { value: "#FD9A00", label: msg`Amber` },
+  { value: "#EFB100", label: msg`Yellow` },
+  { value: "#7CCF00", label: msg`Lime` },
+  { value: "#00C951", label: msg`Green` },
+  { value: "#00BC7D", label: msg`Emerald` },
+  { value: "#00BBA7", label: msg`Teal` },
+  { value: "#00B8DB", label: msg`Cyan` },
+  { value: "#00A6F4", label: msg`Sky` },
+  { value: "#2B7FFF", label: msg`Blue` },
+  { value: "#615FFF", label: msg`Indigo` },
+  { value: "#8E51FF", label: msg`Violet` },
+  { value: "#AD46FF", label: msg`Purple` },
+  { value: "#E12AFB", label: msg`Fuchsia` },
+  { value: "#FF2056", label: msg`Rose` },
+  { value: "#A16207", label: msg`Brown` },
+  { value: "#1E40AF", label: msg`Navy` },
+  { value: "#4ADE80", label: msg`Mint` },
+  { value: "#4C1D95", label: msg`Deep Purple` },
+] as const;

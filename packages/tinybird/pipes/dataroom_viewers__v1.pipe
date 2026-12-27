@@ -1,0 +1,38 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Room audit viewers, one row per session, cursor-paged. Session opens are
+  `DATAROOM_VIEWED` or `DATAROOM_FILE_REQUEST_VIEWED`; keep both. Resolution and
+  scope live in `dataroom_viewer_sessions__v1`.
+
+NODE endpoint
+SQL >
+    %
+    SELECT
+        viewId,
+        formatDateTime(visitedAt, '%FT%T.%fZ', 'UTC') AS visitedAt,
+        actorId,
+        actorName,
+        targets,
+        metadata,
+        viewerName,
+        viewerEmail,
+        targetLabel,
+        displayAction AS action,
+        targetType,
+        targetId
+    -- Qualified: the formatted output above would shadow the DateTime64 column.
+    FROM dataroom_viewer_sessions__v1 AS s
+    WHERE true
+        {% if defined(cursorTime) and defined(cursorId) %}
+            AND (s.visitedAt, s.viewId) < (
+                parseDateTime64BestEffort({{ String(cursorTime) }}, 3, 'UTC'),
+                {{ String(cursorId) }}
+            )
+        {% end %}
+    ORDER BY s.visitedAt DESC, s.viewId DESC
+    {% if defined(limit) %} LIMIT {{ Int32(limit) }} {% end %}
+    {% if not defined(cursorTime) and defined(offset) %} OFFSET {{ Int32(offset) }} {% end %}
+
+TYPE ENDPOINT

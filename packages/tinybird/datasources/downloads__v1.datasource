@@ -1,0 +1,43 @@
+TOKEN "hvelv_ingest" APPEND
+
+DESCRIPTION >
+  External viewer downloads, one row per document with a stable id per action.
+  versionNumber is positive when resolvable, 0 for legacy manifests whose version
+  is gone. Team/internal downloads are audit-only.
+
+SCHEMA >
+  `id` String `json:$.id`,
+  `timestamp` DateTime64(3) `json:$.timestamp`,
+  `organizationId` String `json:$.organizationId`,
+  `dataroomId` String `json:$.dataroomId` DEFAULT '',
+  `linkId` String `json:$.linkId` DEFAULT '',
+  `groupId` String `json:$.groupId` DEFAULT '',
+  # dataRoomViewId of the view session; every viewer download has one
+  `viewId` String `json:$.dataRoomViewId`,
+  # '' when anonymous / not a viewer-session download
+  `viewerId` String `json:$.viewerId` DEFAULT '',
+  `verified` UInt8 `json:$.verified`,
+  # VIEWER only for analytics; in-app USER exports are audit-only and must not ingest here
+  `actorType` LowCardinality(String) `json:$.actorType`,
+  # stable key grouping the N document rows of one user action
+  `downloadActionId` String `json:$.downloadActionId` DEFAULT '',
+  # 0 = version unknown (rows written before version capture / zip manifests)
+  `versionNumber` Int32 `json:$.versionNumber`,
+  `downloadType` LowCardinality(String) `json:$.downloadType`,
+  `documentId` String `json:$.documentId`,
+  # folderId when this download was a folder download; '' otherwise
+  `folderId` String `json:$.folderId` DEFAULT '',
+  `phase` LowCardinality(String) `json:$.phase` DEFAULT 'completed',
+  `channel` LowCardinality(String) `json:$.channel` DEFAULT ''
+
+FORWARD_QUERY >
+  SELECT id, timestamp, organizationId, dataroomId, linkId, groupId, viewId, viewerId, verified, actorType, downloadActionId, versionNumber, downloadType, documentId, folderId, phase, channel
+
+INDEXES >
+    idx_document documentId TYPE bloom_filter GRANULARITY 4
+    idx_view viewId TYPE bloom_filter GRANULARITY 4
+    idx_download_action downloadActionId TYPE bloom_filter GRANULARITY 4
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(timestamp)"
+ENGINE_SORTING_KEY "organizationId, dataroomId, groupId, linkId, timestamp, viewId, documentId"

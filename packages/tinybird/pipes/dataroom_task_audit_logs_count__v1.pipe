@@ -1,0 +1,17 @@
+# @license Enterprise
+
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Row count for one task's audit rows. Reads the same
+  `dataroom_task_audit_log_scope__v1` as `dataroom_task_audit_logs__v1`.
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT count() AS total
+    FROM dataroom_task_audit_log_scope__v1
+
+TYPE ENDPOINT
