@@ -1,0 +1,40 @@
+{
+  "name": "@hvelv/object-storage",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "browser": "./dist/serverOnly.js",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./shared": {
+      "types": "./dist/shared.d.ts",
+      "import": "./dist/shared.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/serverOnly.js"
+  ],
+  "scripts": {
+    "build": "pnpm -w exec tsc -p packages/object-storage/tsconfig.build.json",
+    "prepare": "pnpm run build",
+    "check-types": "pnpm -w exec tsc --noEmit --project packages/object-storage/tsconfig.json",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@hvelv/shared": "workspace:*",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@hvelv/eslint-config": "workspace:*",
+    "@hvelv/typescript-config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "typescript": "6.0.3"
+  },
+  "files": [
+    "dist"
+  ]
+}
