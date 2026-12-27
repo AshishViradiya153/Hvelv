@@ -1,0 +1,85 @@
+.folder-grid-container .folder-container {
+  perspective: 800px;
+}
+
+.folder-grid-container .folder {
+  position: relative;
+  width: 160px;
+  height: 120px;
+  transform-style: preserve-3d;
+}
+
+.folder-grid-container .folder div {
+  position: absolute;
+  width: 150px;
+  height: 115px;
+  background-color: #93bad8;
+  transform-style: preserve-3d;
+  transition: transform 0.5s;
+  user-select: none;
+  top: 0;
+  left: 50%;
+  margin-left: -75px;
+}
+
+.folder-grid-container .folder .front {
+  border-radius: 5px 5px 0 0;
+  transform: rotateX(-30deg);
+  transform-origin: 50% 100%;
+  background-image: linear-gradient(
+    to bottom,
+    #93bad8 0%,
+    #6c9dc0 85%,
+    #628faf 100%
+  );
+  box-shadow:
+    0 -2px 2px rgba(0, 0, 0, 0.1),
+    0 1px rgba(255, 255, 255, 0.35) inset;
+  z-index: 10;
+  font: bold 26px sans-serif;
+  color: #5a88a9;
+  text-align: center;
+  text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.1);
+  line-height: 115px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.folder-grid-container .folder .back {
+  background-image: linear-gradient(
+    to bottom,
+    #93bad8 0%,
+    #89afcc 10%,
+    #5985a5 60%
+  );
+  border-radius: 0 5px 0 0;
+  box-shadow: 0 -1px 1px rgba(0, 0, 0, 0.15);
+}
+
+.folder-grid-container .folder .back::before {
+  content: "";
+  width: 60px;
+  height: 10px;
+  border-radius: 4px 4px 0 0;
+  background-color: #93bad8;
+  position: absolute;
+  top: -10px;
+  left: 0px;
+  box-shadow: 0 -1px 1px rgba(0, 0, 0, 0.15);
+}
+
+.folder-grid-container .folder .back::after {
+  content: "";
+  width: 100%;
+  height: 4px;
+  border-radius: 5px;
+  position: absolute;
+  bottom: 5px;
+  left: 0px;
+  box-shadow: 0 4px 8px #333;
+}
+
+.folder-grid-container .group:hover .folder .front {
+  transform: rotateX(-40deg);
+}
