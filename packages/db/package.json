@@ -1,0 +1,65 @@
+{
+  "name": "@hvelv/db",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "browser": "./dist/src/serverOnly.js",
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./schema": {
+      "browser": "./dist/src/serverOnly.js",
+      "types": "./dist/drizzle/schema/index.d.ts",
+      "import": "./dist/drizzle/schema/index.js"
+    },
+    "./models": {
+      "browser": "./dist/src/serverOnly.js",
+      "types": "./dist/src/models.d.ts",
+      "import": "./dist/src/models.js"
+    },
+    "./enums": {
+      "browser": "./dist/src/enums-export.js",
+      "types": "./dist/src/enums-export.d.ts",
+      "import": "./dist/src/enums-export.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/src/serverOnly.js"
+  ],
+  "scripts": {
+    "build": "pnpm -w exec tsc -p packages/db/tsconfig.build.json",
+    "prepare": "pnpm run build",
+    "check-types": "pnpm -w exec tsc --noEmit --project packages/db/tsconfig.json",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:deploy": "node scripts/migrate.mjs",
+    "db:migrate": "pnpm run db:generate && pnpm run db:deploy",
+    "db:reset": "node scripts/reset.mjs",
+    "db:local:up": "node scripts/dev-postgres.mjs",
+    "db:local:down": "node scripts/dev-postgres.mjs --stop",
+    "db:studio": "drizzle-kit studio --config drizzle.config.ts",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "devDependencies": {
+    "@hvelv/eslint-config": "workspace:*",
+    "@hvelv/typescript-config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "1.0.0-rc.4",
+    "embedded-postgres": "19.0.0-beta.20",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@hvelv/env": "workspace:*",
+    "@hvelv/shared": "workspace:*",
+    "drizzle-orm": "1.0.0-rc.4",
+    "pg": "^8.23.1",
+    "server-only": "0.0.1",
+    "uuid": "14.0.3"
+  },
+  "private": true,
+  "files": [
+    "dist"
+  ]
+}
