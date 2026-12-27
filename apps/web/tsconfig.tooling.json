@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["lingui.config.ts", "trigger.config.ts"],
+  "exclude": ["node_modules", ".next", "dist"]
+}
