@@ -1,0 +1,71 @@
+import { msg } from "@lingui/core/macro";
+
+export const authMsgs = {
+  brandPreview: msg`Hvelv`,
+
+  footerWebsite: msg`Website`,
+  footerGithub: msg`GitHub`,
+  footerSupport: msg`Support`,
+  footerManageNotifications: msg`Manage notification settings`,
+  footerTagline: msg`Hvelv - secure document sharing`,
+  footerAddressAria: msg`View Hvelv's address on Google Maps`,
+  footerWebsiteAria: msg`Visit Hvelv's website`,
+  footerGithubAria: msg`Visit Hvelv's GitHub repository`,
+  footerSupportAria: msg`Contact Hvelv support`,
+  manageNotificationsAria: msg`Manage your email notification settings`,
+
+  fallbackLinkLabel: msg`Or copy this link:`,
+
+  verifySignUpPreview: msg`Confirm your email to finish signing up`,
+  verifySignUpHeadline: msg`Confirm your email`,
+  verifySignUpBody: msg`Hi {username}, thanks for signing up. Confirm your email to finish creating your account.`,
+  verifySignUpCta: msg`Confirm email`,
+  verifySignUpFootnote: msg`This link expires in 1 hour. If you didn't create an account, you can ignore this email.`,
+
+  otpPreview: msg`Your Hvelv verification code`,
+  otpHeadline: msg`Your verification code`,
+  otpBody: msg`Hi {username}, enter the code below to finish signing in. It works once and doesn't require a password.`,
+  otpFootnote: msg`This code expires in 5 minutes. If you didn't request it, you can ignore this email.`,
+
+  resetPasswordPreview: msg`Reset your Hvelv password`,
+  resetPasswordHeadline: msg`Reset your password`,
+  resetPasswordBody: msg`Hi {username}, we received a request to reset your password. Choose a new password using the button below.`,
+  resetPasswordCta: msg`Reset password`,
+  resetPasswordFootnote: msg`This link expires in 1 hour. If you didn't request a reset, you can ignore this email - your password won't change.`,
+
+  emailChangePreview: msg`Confirm your new email address`,
+  emailChangeRequestedPreview: msg`Someone requested to change the email for your Hvelv account`,
+  emailChangeTitle: msg`Email change requested`,
+  emailChangeRequestedBody: msg`Someone requested a change from {currentEmail} to {newEmail} on your account. If this wasn't you, you should change your password now.`,
+  emailChangeNote: msg`If you didn't request this change, ignore this email - your address stays the same.`,
+  emailChangeHeadline: msg`Confirm your new email`,
+  emailChangeGreeting: msg`Hi {username},`,
+  emailChangeBody: msg`Confirm the change from {currentEmail} to {newEmail}. Your current email stays active until you confirm.`,
+  emailChangeCta: msg`Confirm new email`,
+  emailChangeFootnote: msg`This link expires in 1 hour. If you didn't request this change, ignore this email and your address will stay the same.`,
+
+  existingUserPreview: msg`Sign-up attempt with your email`,
+  existingUserHeadline: msg`Sign-up attempt`,
+  existingUserBody1: msg`Someone tried to create a Hvelv account with your email address.`,
+  existingUserBody2: msg`If that was you, log in instead. If not, you can ignore this email.`,
+  existingUserCta: msg`Log in`,
+  existingUserFootnote: msg`No account was created. Your existing account is unchanged.`,
+
+  subjectConfirmEmail: msg`Confirm your email - Hvelv`,
+  subjectEmailChangeRequested: msg`Security alert: email change requested - Hvelv`,
+  subjectConfirmNewEmail: msg`Confirm your new email - Hvelv`,
+  subjectResetPassword: msg`Reset your password - Hvelv`,
+  subjectOtp: msg`Your verification code - Hvelv`,
+  subjectExistingUserSignUp: msg`Sign-up attempt - Hvelv`,
+
+  invitationPreview: msg`Invitation to join {organizationName}`,
+  invitationHeadline: msg`You've been invited to join {organizationName}`,
+  invitationBody: msg`{invitedByUsername} ({invitedByEmail}) has invited you to join {organizationName} as a {role}.`,
+  invitationSecondary: msg`Accept this invite to join your team workspace and start collaborating.`,
+  invitationCta: msg`Join workspace`,
+  invitationFootnote: msg`This invitation expires in 48 hours. If you didn't expect this invitation, you can safely ignore this email.`,
+  invitationRoleOwner: msg`Owner`,
+  invitationRoleAdmin: msg`Admin`,
+  invitationRoleMember: msg`Member`,
+  inviteSubject: msg`You've been invited to join {organizationName} on Hvelv`,
+} as const;
