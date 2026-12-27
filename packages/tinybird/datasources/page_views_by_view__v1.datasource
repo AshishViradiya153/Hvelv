@@ -1,0 +1,16 @@
+DESCRIPTION >
+  View-keyed projection of `page_views__v1` for the room read path; only the
+  columns its pipe reads.
+
+SCHEMA >
+    `organizationId` String,
+    `viewId` String,
+    `versionNumber` Int32,
+    `pageNumber` LowCardinality(String),
+    `duration` UInt32,
+    `time` DateTime64(3),
+    `id` String
+
+ENGINE "ReplacingMergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(time)"
+ENGINE_SORTING_KEY "organizationId, viewId, versionNumber, pageNumber, time"

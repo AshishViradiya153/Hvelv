@@ -1,0 +1,62 @@
+TOKEN "hvelv_ingest" APPEND
+
+DESCRIPTION >
+  Per-page view events. Sorted by `documentId`; bloom indexes serve room and
+  view filters. `id` stays out of the key so retried events merge.
+
+SCHEMA >
+    `id` String `json:$.id`,
+    `linkId` String `json:$.linkId`,
+    `documentId` String `json:$.documentId` DEFAULT '',
+    `viewId` String `json:$.viewId`,
+    `viewerId` String `json:$.viewerId` DEFAULT '',
+    `dataroomId` String `json:$.dataroomId` DEFAULT '',
+    `groupId` String `json:$.groupId` DEFAULT '',
+    `organizationId` String `json:$.organizationId` DEFAULT '',
+    `versionNumber` Int32 `json:$.versionNumber`,
+    `time` DateTime64(3) `json:$.time`,
+    `duration` UInt32 `json:$.duration`,
+    `pageNumber` LowCardinality(String) `json:$.pageNumber`,
+    # Geographic data
+    `continent` LowCardinality(String) `json:$.continent`,
+    `country` LowCardinality(String) `json:$.country`,
+    `city` String `json:$.city`,
+    `region` String `json:$.region`,
+    `latitude` String `json:$.latitude`,
+    `longitude` String `json:$.longitude`,
+    `vercelRegion` String `json:$.vercelRegion` DEFAULT '',
+    # User agent and device information
+    `ua` String `json:$.ua`,
+    `browser` LowCardinality(String) `json:$.browser`,
+    `browserVersion` String `json:$.browserVersion`,
+    `engine` LowCardinality(String) `json:$.engine`,
+    `engineVersion` String `json:$.engineVersion`,
+    `os` LowCardinality(String) `json:$.os`,
+    `osVersion` String `json:$.osVersion`,
+    `device` LowCardinality(String) `json:$.device`,
+    `deviceVendor` String `json:$.deviceVendor`,
+    `deviceModel` String `json:$.deviceModel`,
+    `cpuArchitecture` String `json:$.cpuArchitecture`,
+    `bot` UInt8 `json:$.bot`,
+    # Referrer information
+    `referer` String `json:$.referer`,
+    `refererUrl` String `json:$.refererUrl`,
+    # Never populated for analytics; raw IP stays in audit logs
+    `ipAddress` String `json:$.ipAddress` DEFAULT ''
+
+# Live data used UInt16; widen it when moving to the Int32 schema.
+FORWARD_QUERY >
+    SELECT id, linkId, documentId, viewId, viewerId, dataroomId, groupId,
+        organizationId, CAST(versionNumber, 'Int32') AS versionNumber, time,
+        duration, pageNumber, continent, country, city, region, latitude,
+        longitude, vercelRegion, ua, browser, browserVersion, engine,
+        engineVersion, os, osVersion, device, deviceVendor, deviceModel,
+        cpuArchitecture, bot, referer, refererUrl, ipAddress
+
+INDEXES >
+    idx_dataroom dataroomId TYPE bloom_filter GRANULARITY 4
+    idx_view viewId TYPE bloom_filter GRANULARITY 4
+
+ENGINE "ReplacingMergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(time)"
+ENGINE_SORTING_KEY "documentId, linkId, viewId, versionNumber, pageNumber, time, groupId"

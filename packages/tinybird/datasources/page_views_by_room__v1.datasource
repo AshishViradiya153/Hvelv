@@ -1,0 +1,22 @@
+DESCRIPTION >
+  Room-keyed projection of `page_views__v1` for per-document dwell. The room
+  dwell endpoint filters one organization and room; the source is document-keyed,
+  so this projection makes that range contiguous. Only the columns the endpoint
+  reads, including `id` for retry tie-breaks.
+
+SCHEMA >
+    `organizationId` String,
+    `dataroomId` String,
+    `documentId` String,
+    `linkId` String,
+    `groupId` String,
+    `viewId` String,
+    `versionNumber` Int32,
+    `pageNumber` LowCardinality(String),
+    `duration` UInt32,
+    `time` DateTime64(3),
+    `id` String
+
+ENGINE "ReplacingMergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(time)"
+ENGINE_SORTING_KEY "organizationId, dataroomId, documentId, time, viewId, versionNumber, pageNumber, linkId, groupId"

@@ -1,0 +1,17 @@
+DESCRIPTION >
+  View-keyed projection of `video_views__v1`. Not deduped: a replay is real
+  watch time.
+
+SCHEMA >
+    `organizationId` String,
+    `viewId` String,
+    `documentId` String DEFAULT '',
+    `versionNumber` Int32,
+    `startTime` Int32,
+    `endTime` Int32,
+    `time` DateTime64(3),
+    `eventType` LowCardinality(String)
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(time)"
+ENGINE_SORTING_KEY "organizationId, viewId, documentId, versionNumber, startTime, endTime, time"
