@@ -1,0 +1,41 @@
+packages:
+  - "apps/*"
+  - "packages/db"
+  - "packages/emails"
+  - "packages/env"
+  - "packages/eslint-config"
+  - "packages/object-storage"
+  - "packages/sdk"
+  - "packages/shared"
+  - "packages/stripe"
+  - "packages/tinybird"
+  - "packages/typescript-config"
+  - "packages/ui"
+
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.1
+  - minimatch@11.0.10
+  - tar@8.0.3
+trustPolicy: no-downgrade
+# semver 6.3.1 is a transitive Babel/Lingui dependency; the version predates
+# provenance attestation, so the trust check flags it on a fresh resolution.
+trustPolicyExclude:
+  - semver@6.3.1
+  - chokidar@4.0.3
+  # solid-js 1.9.20 is a devtools-only transitive (@tanstack/query-devtools)
+  # whose publish lacks trusted-publisher evidence earlier versions had.
+  - solid-js@1.9.20
+
+# Build scripts approved for the few deps that need them (lefthook git hooks +
+# embedded-postgres platform binaries used by packages/db local dev tooling).
+onlyBuiltDependencies:
+  - lefthook
+  - "@embedded-postgres/darwin-arm64"
+  - "@embedded-postgres/darwin-x64"
+  - "@embedded-postgres/linux-arm"
+  - "@embedded-postgres/linux-arm64"
+  - "@embedded-postgres/linux-ia32"
+  - "@embedded-postgres/linux-ppc64"
+  - "@embedded-postgres/linux-x64"
+  - "@embedded-postgres/windows-x64"

@@ -1,0 +1,21 @@
+{
+  // The `web` app's TypeScript program is ~9.6k files / ~652k types / ~2.6 GB.
+  // VS Code caps the TS server heap at 3072 MB by default, which is what makes
+  // the language service report "approaching its memory limit" here.
+  //
+  // `node` makes VS Code resolve the Node binary from PATH instead of using
+  // its bundled Electron build. Electron's V8 uses pointer compression, which
+  // hard-caps the heap at 4 GB regardless of the flag; a system Node does not,
+  // so 8 GB is actually reachable. See docs/typescript-performance.md.
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "js/ts.tsserver.maxMemory": 8192,
+  "js/ts.tsserver.node.path": "node",
+
+  // Same knobs under their pre-unification names, for VS Code < 1.101.
+  "typescript.tsserver.maxTsServerMemory": 8192,
+  "typescript.tsserver.nodePath": "node",
+  "files.watcherExclude": {
+    "**/*.tsbuildinfo": true
+  }
+}

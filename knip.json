@@ -1,0 +1,89 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": {
+    "packages/ui/src/components/icons/phosphor.tsx": ["duplicates"]
+  },
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs"],
+      "project": ["scripts/**/*.mjs"]
+    },
+    "apps/web": {
+      "entry": [
+        "src/app/**/route.ts",
+        "instrumentation*.ts!",
+        "src/features/*/index.ts!",
+        "src/lib/trigger/**/*.ts!"
+      ],
+      "project": ["**/*.{ts,tsx,mjs,js}!"],
+      "ignoreDependencies": [
+        "@babel/preset-typescript",
+        "@lingui/swc-plugin",
+        "pdfjs-dist"
+      ]
+    },
+    "packages/db": {
+      "entry": ["scripts/*.mjs"],
+      "project": ["src/**/*.ts!", "drizzle/schema/**/*.ts!", "scripts/**/*.mjs"]
+    },
+    "packages/ui": {
+      "entry": [
+        "src/components/icons/index.ts!",
+        "src/components/dataTable/index.ts!",
+        "src/components/*.{ts,tsx}!",
+        "src/components/csvAccessListImport/index.tsx!",
+        "src/hooks/*.{ts,tsx}!",
+        "src/lib/*.{ts,tsx}!",
+        "src/types/*!",
+        "src/context/*!",
+        "src/config/*!",
+        "src/lib/csvSort.ts!",
+        "src/components/pdfViewer.tsx!",
+        "src/components/videoPlayer/index.ts!",
+        "src/components/xlsxViewer.tsx!",
+        "src/components/csvViewer/index.tsx!",
+        "src/components/editableDataGrid.tsx!",
+        "src/components/imageViewer.tsx!",
+        "src/components/mediaViewer.tsx!"
+      ],
+      "project": ["src/**/*.{ts,tsx,css}!"]
+    },
+    "packages/shared": {
+      "project": ["src/**/*.ts!"]
+    },
+    "packages/sdk": {
+      "entry": ["src/index.ts!", "scripts/*.mjs!"],
+      "project": ["src/**/*.ts!", "scripts/**/*.mjs"],
+      "ignoreIssues": {
+        "src/generated/schema.ts": ["types"]
+      }
+    },
+    "packages/env": {
+      "project": ["src/**/*.ts!"]
+    },
+    "packages/emails": {
+      "entry": [
+        "src/templates/*.tsx!",
+        "src/primitives/*.tsx!",
+        "src/theme/*.ts!",
+        "src/lib/*.{ts,tsx}!"
+      ],
+      "project": ["src/**/*.{ts,tsx}!"]
+    },
+    "packages/stripe": {
+      "entry": ["src/index.ts!", "src/serverOnly.ts!"],
+      "project": ["src/**/*.ts!"]
+    },
+    "packages/object-storage": {
+      "project": ["src/**/*.ts!"]
+    },
+    "packages/eslint-config": {
+      "project": ["**/*.js"]
+    },
+    "packages/tinybird": {
+      "ignoreBinaries": ["tb"]
+    }
+  },
+  "drizzle": false
+}
