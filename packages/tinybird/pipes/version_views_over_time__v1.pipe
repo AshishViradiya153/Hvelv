@@ -1,0 +1,162 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Views over time for one document. The Day tab buckets by hour, Week by day
+  and Month by week, in the viewer's timezone. Counts distinct engaged views
+  (not page events), dedupes retries and corrections, and splits visitors by
+  their first view of the document across every version and view session.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH
+        {% if defined(timezone) %}{{ String(timezone, 'UTC') }}{% else %}'UTC'{% end %} AS bucketTimeZone,
+        -- A correction keeps the same event id but changes its time, so group
+        -- by id first: the latest time seen for that id wins over any retry.
+        eventById AS (
+            SELECT
+                viewId,
+                viewerId,
+                versionNumber,
+                pageNumber,
+                id AS eventId,
+                min(time) AS familyFirstTime,
+                max(time) AS familyLastTime
+            FROM page_views__v1
+            WHERE
+                organizationId = {{ String(organizationId, required=True) }}
+                AND documentId = {{ String(documentId, required=True) }}
+                AND pageNumber != 'no-time'
+            GROUP BY viewId, viewerId, versionNumber, pageNumber, id
+
+            UNION ALL
+
+            -- Media documents never emit page views; `played` starts count
+            -- as the view's first engagement event (same population the
+            -- device breakdown pipe unions).
+            SELECT
+                viewId,
+                viewerId,
+                versionNumber,
+                'video' AS pageNumber,
+                id AS eventId,
+                min(time) AS familyFirstTime,
+                max(time) AS familyLastTime
+            FROM video_views__v1
+            WHERE
+                organizationId = {{ String(organizationId, required=True) }}
+                AND documentId = {{ String(documentId, required=True) }}
+                AND eventType = 'played'
+            GROUP BY viewId, viewerId, versionNumber, pageNumber, id
+        ),
+        -- Retries use a new id but the same event family (first time). One
+        -- family is one event; the newest correction across its ids wins.
+        eventFamilies AS (
+            SELECT
+                viewId,
+                viewerId,
+                versionNumber,
+                pageNumber,
+                familyFirstTime,
+                familyLastTime AS eventTime
+            FROM eventById
+            ORDER BY familyLastTime DESC, eventId DESC
+            LIMIT 1 BY viewId, versionNumber, pageNumber, familyFirstTime
+        ),
+        -- Both the view stamp and the visitor's first view come from windows
+        -- over the same pass of event families, so a doc is scanned once.
+        perEvent AS (
+            SELECT
+                viewId,
+                viewerId,
+                versionNumber,
+                eventTime,
+                (viewerId, if(viewerId = '', viewId, '')) AS visitorKey,
+                min(eventTime) OVER (PARTITION BY viewId) AS viewTime,
+                min(eventTime) OVER (
+                    PARTITION BY (viewerId, if(viewerId = '', viewId, ''))
+                ) AS firstViewTime
+            FROM eventFamilies
+        ),
+        -- One chart point per distinct viewId, stamped at its first page view.
+        views AS (
+            SELECT viewId, viewerId, versionNumber, visitorKey, viewTime, firstViewTime
+            FROM perEvent
+            ORDER BY eventTime DESC, viewerId DESC
+            LIMIT 1 BY viewId
+        ),
+        -- `firstViewTime` is computed over every event family of the document,
+        -- before version/view/date filters: a visitor's first view is the same
+        -- regardless of the chart's filters.
+        inRange AS (
+            SELECT viewId, viewTime, visitorKey, firstViewTime
+            FROM views
+            WHERE
+                true
+                {% if defined(versionNumbers) %}
+                    AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+                {% elif defined(versionNumber) %}
+                    AND versionNumber = {{ Int64(versionNumber, required=True) }}
+                {% end %}
+                {% if defined(viewIds) %}
+                    AND viewId IN {{ Array(viewIds, 'String') }}
+                {% end %}
+                {% if defined(since) %}
+                    AND viewTime >= {{ DateTime64(since, '1970-01-01 00:00:00.000') }}
+                {% end %}
+                {% if defined(until) %}
+                    AND viewTime < {{ DateTime64(until, '2100-01-01 00:00:00.000') }}
+                {% end %}
+        ),
+        localBuckets AS (
+            SELECT
+                visitorKey,
+                toDateTime(toTimeZone(viewTime, bucketTimeZone)) AS localTime,
+                toDateTime(toTimeZone(firstViewTime, bucketTimeZone)) AS firstLocalTime
+            FROM inRange
+        ),
+        -- Day tab: one point per hour (24h timeline). Week tab: one per day.
+        -- Month tab: one per week (Monday start).
+        bucketed AS (
+            SELECT
+                {% if granularity == 'day' %}
+                    formatDateTime(toStartOfHour(localTime), '%Y-%m-%d %H')
+                {% elif granularity == 'week' %}
+                    formatDateTime(toStartOfDay(localTime), '%F')
+                {% elif granularity == 'month' %}
+                    formatDateTime(toStartOfWeek(localTime, 1), '%F')
+                {% else %}
+                    formatDateTime(toStartOfHour(localTime), '%Y-%m-%d %H')
+                {% end %} AS bucket,
+                {% if granularity == 'day' %}
+                    formatDateTime(toStartOfHour(firstLocalTime), '%Y-%m-%d %H')
+                {% elif granularity == 'week' %}
+                    formatDateTime(toStartOfDay(firstLocalTime), '%F')
+                {% elif granularity == 'month' %}
+                    formatDateTime(toStartOfWeek(firstLocalTime, 1), '%F')
+                {% else %}
+                    formatDateTime(toStartOfHour(firstLocalTime), '%Y-%m-%d %H')
+                {% end %} AS firstBucket,
+                visitorKey
+            FROM localBuckets
+        )
+    SELECT
+        bucket,
+        count() AS views,
+        {% if visitorKeys == '1' %}
+        groupUniqArray(visitorKey) AS visitorKeys,
+        groupUniqArrayIf(visitorKey, firstBucket = bucket) AS newVisitorKeys
+        {% else %}
+        uniqExact(visitorKey) AS visitors,
+        uniqExactIf(visitorKey, firstBucket = bucket) AS newVisitors,
+        uniqExactIf(visitorKey, firstBucket != bucket) AS returningVisitors
+        {% end %}
+    FROM bucketed
+    GROUP BY bucket
+    ORDER BY bucket
+    -- The app caps buckets too; this keeps a direct HTTP caller bounded.
+    LIMIT {{ Int64(limit, 1000) }}
+
+TYPE ENDPOINT

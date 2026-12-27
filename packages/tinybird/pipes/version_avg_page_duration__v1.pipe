@@ -1,0 +1,70 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Average dwell per page, per version. Averages over per-view totals so a
+  returning viewer counts once.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH
+    latestByEventKey AS (
+        SELECT
+            viewId,
+            pageNumber,
+            versionNumber,
+            argMax(duration, (time, id)) AS duration,
+            argMax(id, id) AS eventId,
+            max(time) AS eventTime
+        FROM page_views__v1
+        WHERE
+            organizationId = {{ String(organizationId, required=True) }}
+            AND documentId = {{ String(documentId, required=True) }}
+            AND pageNumber != 'no-time'
+            {% if defined(versionNumbers) %}
+                AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+            {% elif defined(versionNumber) %}
+                AND versionNumber = {{ Int64(versionNumber, required=True) }}
+            {% end %}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(viewIds) %}
+                AND viewId IN {{ Array(viewIds, 'String') }}
+            {% end %}
+        GROUP BY documentId, groupId, linkId, viewId, versionNumber, pageNumber, time
+    ),
+    pageViewsDeduped AS (
+        SELECT
+            viewId,
+            pageNumber,
+            versionNumber,
+            argMax(duration, eventTime) AS duration
+        FROM latestByEventKey
+        GROUP BY eventId, viewId, pageNumber, versionNumber
+    ),
+    pageDurationPerView AS (
+        SELECT
+            viewId,
+            pageNumber,
+            versionNumber,
+            sum(duration) AS totalDurationPerView
+        FROM pageViewsDeduped
+        GROUP BY viewId, pageNumber, versionNumber
+    )
+    SELECT
+        pageNumber,
+        versionNumber,
+        -- Sum/count stay mergeable across chunks; the caller divides once.
+        sum(totalDurationPerView) AS sumDuration,
+        count() AS viewCount
+    FROM pageDurationPerView
+    GROUP BY pageNumber, versionNumber
+    ORDER BY versionNumber ASC, toInt32OrZero(pageNumber) ASC
+
+TYPE ENDPOINT

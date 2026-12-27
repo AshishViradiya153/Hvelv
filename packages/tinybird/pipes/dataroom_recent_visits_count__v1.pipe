@@ -1,0 +1,14 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Sessions matching the recent-visits list's scope and filters. Counts the
+  session grain directly, so the total matches the list without building its
+  per-session document/download/upload joins.
+
+NODE endpoint
+SQL >
+    %
+    SELECT count() AS total FROM dataroom_viewer_sessions__v1
+
+TYPE ENDPOINT

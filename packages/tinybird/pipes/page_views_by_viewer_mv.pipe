@@ -1,0 +1,19 @@
+DESCRIPTION >
+  Materializes `page_views__v1` into its viewer-keyed projection.
+
+NODE transform
+SQL >
+    SELECT
+        organizationId,
+        viewerId,
+        documentId,
+        viewId,
+        versionNumber,
+        pageNumber,
+        duration,
+        time,
+        id
+    FROM page_views__v1
+
+TYPE materialized
+DATASOURCE page_views_by_viewer__v1

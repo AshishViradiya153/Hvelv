@@ -1,0 +1,50 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Global maximum playback reach for a scope. Lets the server compute one
+  bucket width before chunking view ids, so every chunk returns the same
+  bucket boundaries and the merged curve stays coherent.
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT
+        least(
+            max(
+                greatest(
+                    least(
+                        toInt64(endTime),
+                        toInt64(startTime) + 14400
+                    ),
+                    toInt64(startTime)
+                )
+            ),
+            toInt64(14400)
+        ) AS reach
+    FROM video_views__v1
+    WHERE
+        organizationId = {{ String(organizationId, required=True) }}
+        AND documentId = {{ String(documentId, required=True) }}
+        AND eventType = 'played'
+        AND endTime > startTime
+        AND (toInt64(endTime) - toInt64(startTime)) >= 1
+        AND startTime >= 0
+        AND startTime < 14400
+        {% if defined(versionNumbers) %}
+            AND versionNumber IN {{ Array(versionNumbers, 'Int64') }}
+        {% elif defined(versionNumber) %}
+            AND versionNumber = {{ Int64(versionNumber, required=True) }}
+        {% end %}
+        {% if defined(since) %}
+            AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(until) %}
+            AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(viewIds) %}
+            AND viewId IN {{ Array(viewIds, 'String') }}
+        {% end %}
+
+TYPE ENDPOINT

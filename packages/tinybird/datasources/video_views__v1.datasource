@@ -1,0 +1,55 @@
+TOKEN "hvelv_ingest" APPEND
+
+DESCRIPTION >
+  Video player events (analytics read `played`). Sorted by `documentId`; bloom
+  indexes serve room and view filters.
+
+SCHEMA >
+    `bot` UInt8 `json:$.bot`,
+    `browser` LowCardinality(String) `json:$.browser`,
+    `browserVersion` String `json:$.browserVersion`,
+    `city` String `json:$.city`,
+    `continent` LowCardinality(String) `json:$.continent`,
+    `country` LowCardinality(String) `json:$.country`,
+    `cpuArchitecture` String `json:$.cpuArchitecture`,
+    `device` LowCardinality(String) `json:$.device`,
+    `deviceModel` String `json:$.deviceModel`,
+    `deviceVendor` String `json:$.deviceVendor`,
+    `documentId` String `json:$.documentId` DEFAULT '',
+    `dataroomId` String `json:$.dataroomId` DEFAULT '',
+    `endTime` Int32 `json:$.endTime`,
+    `engine` LowCardinality(String) `json:$.engine`,
+    `engineVersion` String `json:$.engineVersion`,
+    `eventType` LowCardinality(String) `json:$.eventType`,
+    `id` String `json:$.id`,
+    `ipAddress` String `json:$.ipAddress`,
+    `isFocused` UInt8 `json:$.isFocused`,
+    `isFullscreen` UInt8 `json:$.isFullscreen`,
+    `isMuted` UInt8 `json:$.isMuted`,
+    `latitude` String `json:$.latitude`,
+    `linkId` String `json:$.linkId`,
+    `groupId` String `json:$.groupId` DEFAULT '',
+    `longitude` String `json:$.longitude`,
+    `organizationId` String `json:$.organizationId` DEFAULT '',
+    `os` LowCardinality(String) `json:$.os`,
+    `osVersion` String `json:$.osVersion`,
+    `playbackRate` UInt16 `json:$.playbackRate`,
+    `referer` String `json:$.referer`,
+    `refererUrl` String `json:$.refererUrl`,
+    `region` String `json:$.region`,
+    `startTime` Int32 `json:$.startTime`,
+    `time` DateTime64(3) `json:$.time`,
+    `ua` String `json:$.ua`,
+    `vercelRegion` String `json:$.vercelRegion`,
+    `versionNumber` Int32 `json:$.versionNumber`,
+    `viewId` String `json:$.viewId`,
+    `viewerId` String `json:$.viewerId` DEFAULT '',
+    `volume` UInt16 `json:$.volume`
+
+INDEXES >
+    idx_dataroom dataroomId TYPE bloom_filter GRANULARITY 4
+    idx_view viewId TYPE bloom_filter GRANULARITY 4
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(time)"
+ENGINE_SORTING_KEY "documentId, organizationId, dataroomId, groupId, linkId, viewId, time, id"

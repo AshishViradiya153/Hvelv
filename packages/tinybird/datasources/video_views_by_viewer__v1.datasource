@@ -1,0 +1,17 @@
+DESCRIPTION >
+  Viewer-keyed projection of `video_views__v1` for contact watch time.
+
+SCHEMA >
+    `organizationId` String,
+    `viewerId` String,
+    `documentId` String,
+    `viewId` String,
+    `versionNumber` Int32,
+    `startTime` Int32,
+    `endTime` Int32,
+    `time` DateTime64(3),
+    `eventType` LowCardinality(String)
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(time)"
+ENGINE_SORTING_KEY "organizationId, viewerId, time, documentId, viewId, versionNumber, startTime, endTime"

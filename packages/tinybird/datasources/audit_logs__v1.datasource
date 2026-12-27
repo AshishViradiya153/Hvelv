@@ -1,0 +1,31 @@
+# @license Enterprise
+
+TOKEN "hvelv_ingest" APPEND
+
+DESCRIPTION >
+  Audit logs for viewer sessions, document activity, and administrative events.
+
+  Long-lived compliance record: deliberately no row TTL. PII columns are
+  `ipAddress`, `userAgent`, and `actorEmail`/`country`/`city` inside
+  `metadata`. Do not change retention without a documented erasure path.
+
+SCHEMA >
+    `id` String `json:$.id`,
+    `timestamp` DateTime64(3) `json:$.timestamp`,
+    `organizationId` String `json:$.organizationId`,
+    `dataroomId` String `json:$.dataroomId` DEFAULT '',
+    `viewId` String `json:$.viewId` DEFAULT '',
+    `linkId` String `json:$.linkId` DEFAULT '',
+    `groupId` String `json:$.groupId` DEFAULT '',
+    `action` LowCardinality(String) `json:$.action`,
+    `actorId` String `json:$.actorId`,
+    `actorType` LowCardinality(String) `json:$.actorType`,
+    `actorName` String `json:$.actorName`,
+    `targets` String `json:$.targets`,
+    `ipAddress` String `json:$.ipAddress`,
+    `userAgent` String `json:$.userAgent`,
+    `metadata` String `json:$.metadata`
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(timestamp)"
+ENGINE_SORTING_KEY "organizationId, dataroomId, timestamp, action, viewId, id"

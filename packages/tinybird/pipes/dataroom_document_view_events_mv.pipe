@@ -1,0 +1,30 @@
+DESCRIPTION >
+  Materializes document-view audit targets into the room event projection.
+  Only viewer document views with a real document id reach this table.
+
+NODE transform
+SQL >
+    SELECT
+        organizationId,
+        id,
+        dataroomId,
+        viewId,
+        actorId,
+        linkId,
+        groupId,
+        JSONExtractString(targetRaw, 'id') AS documentId,
+        timestamp
+    FROM audit_logs__v1 ARRAY
+    JOIN
+        arrayFilter(
+            x -> JSONExtractString(x, 'type') = 'document',
+            JSONExtractArrayRaw(ifNull(targets, '[]'))
+        ) AS targetRaw
+    WHERE
+        action = 'DATAROOM_DOCUMENT_VIEWED'
+        AND actorType = 'VIEWER'
+        AND viewId != ''
+        AND JSONExtractString(targetRaw, 'id') != ''
+
+TYPE materialized
+DATASOURCE dataroom_document_view_events__v1

@@ -1,0 +1,19 @@
+DESCRIPTION >
+  Exploded document-view targets from the audit log, one row per document. The
+  JSON ARRAY JOIN + JSONExtract is paid once at ingest instead of on every room
+  read. `timestamp` is the audit event time.
+
+SCHEMA >
+    `organizationId` String,
+    `id` String DEFAULT '',
+    `dataroomId` String,
+    `viewId` String,
+    `actorId` String,
+    `linkId` String,
+    `groupId` String,
+    `documentId` String,
+    `timestamp` DateTime64(3)
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(timestamp)"
+ENGINE_SORTING_KEY "organizationId, dataroomId, timestamp, id, viewId, documentId"

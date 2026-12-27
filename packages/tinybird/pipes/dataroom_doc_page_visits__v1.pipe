@@ -1,0 +1,54 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Per-document dwell time scoped to a room, from the room-keyed projection.
+  Retries collapse by event key, ordered by event time, not `id`.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH latestByEventKey AS (
+        SELECT
+            documentId,
+            viewId,
+            argMax(duration, (time, id)) AS duration,
+            argMax(id, id) AS eventId,
+            max(time) AS eventTime
+        FROM page_views_by_room__v1
+        WHERE
+            documentId != ''
+            AND pageNumber != 'no-time'
+            AND organizationId = {{ String(organizationId, required=True) }}
+            AND dataroomId = {{ String(dataroomId, required=True) }}
+            {% if defined(linkId) %}
+                AND linkId = {{ String(linkId) }}
+            {% end %}
+            {% if defined(groupId) %}
+                AND groupId = {{ String(groupId) }}
+            {% end %}
+            {% if defined(start) %}
+                AND time >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(end) %}
+                AND time < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        GROUP BY documentId, groupId, linkId, viewId, versionNumber, pageNumber, time
+    ),
+    pageViewsDeduped AS (
+        SELECT
+            documentId,
+            viewId,
+            argMax(duration, eventTime) AS duration
+        FROM latestByEventKey
+        GROUP BY eventId, documentId, viewId
+    )
+    SELECT
+        documentId,
+        sum(duration) AS sumDuration,
+        uniqExact(viewId) AS views
+    FROM pageViewsDeduped
+    GROUP BY documentId
+
+TYPE ENDPOINT

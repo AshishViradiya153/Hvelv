@@ -1,0 +1,42 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Raw playback segments for a single view, in event order, for the session
+  timeline. Device/location come from view_user_agent__v1, not here.
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT
+        startTime,
+        endTime,
+        versionNumber,
+        -- Unix milliseconds; qualified so the output alias cannot shadow the filter column.
+        toUnixTimestamp64Milli(v.time) AS time,
+        -- 100 = 1.0x, 150 = 1.5x.
+        playbackRate,
+        -- Percent (0-100), not 0.0-1.0.
+        volume,
+        isMuted,
+        isFocused,
+        isFullscreen
+    FROM video_views__v1 AS v
+    WHERE
+        organizationId = {{ String(organizationId, required=True) }}
+        AND documentId = {{ String(documentId, required=True) }}
+        AND viewId = {{ String(viewId, required=True) }}
+        AND eventType = 'played'
+        AND endTime > startTime
+        AND (toInt64(endTime) - toInt64(startTime)) >= 1
+        {% if defined(since) %}
+            AND v.time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+        {% end %}
+        {% if defined(until) %}
+            AND v.time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+        {% end %}
+    ORDER BY time ASC
+    LIMIT 1 BY viewId, versionNumber, startTime, endTime, time
+
+TYPE ENDPOINT
