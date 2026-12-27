@@ -1,0 +1,167 @@
+{
+  "stripeMode": "test",
+  "fetchedAt": "2026-12-25T10:33:59.733Z",
+  "plans": {
+    "personal": {
+      "includedSeats": 1,
+      "products": {
+        "plan": "prod_VmbkuyUSIegGvX",
+        "extraUser": "prod_Vmcz7n3Etzn16P"
+      },
+      "prices": {
+        "usd": {
+          "month": {
+            "plan": "price_1Ul2XKF62gxV7a9pHEFXLH5A",
+            "extraUser": "price_1Ul3joF62gxV7a9p1dk74CmF"
+          },
+          "year": {
+            "plan": "price_1Ul2XKF62gxV7a9p4Cw9vEce",
+            "extraUser": "price_1Ul3joF62gxV7a9p5MZ29cxa"
+          }
+        },
+        "eur": {
+          "month": {
+            "plan": "price_1Ul2XKF62gxV7a9p3bfO79nP",
+            "extraUser": "price_1Ul3joF62gxV7a9pmYeh39aB"
+          },
+          "year": {
+            "plan": "price_1Ul2XKF62gxV7a9pGrlPrlf7",
+            "extraUser": "price_1Ul5DlF62gxV7a9pmX85PNqp"
+          }
+        }
+      }
+    },
+    "pro": {
+      "includedSeats": 2,
+      "products": {
+        "plan": "prod_VmdsObCZe3ocYm",
+        "extraUser": "prod_VmdvmOTlh5XQDg"
+      },
+      "prices": {
+        "usd": {
+          "month": {
+            "plan": "price_1Ul4bBF62gxV7a9pFFCPhOfs",
+            "extraUser": "price_1Ul4e2F62gxV7a9p0c10DABD"
+          },
+          "year": {
+            "plan": "price_1Ul4bBF62gxV7a9pmoFt8NhP",
+            "extraUser": "price_1Ul4e2F62gxV7a9pRSDaqtnN"
+          }
+        },
+        "eur": {
+          "month": {
+            "plan": "price_1Ul4bBF62gxV7a9ppaWwNGau",
+            "extraUser": "price_1Ul5DmF62gxV7a9pnskDtEN3"
+          },
+          "year": {
+            "plan": "price_1Ul4bBF62gxV7a9p8ywYHceB",
+            "extraUser": "price_1Ul4e2F62gxV7a9pETCtNyg9"
+          }
+        }
+      }
+    },
+    "business": {
+      "includedSeats": 2,
+      "products": {
+        "plan": "prod_VmdaNajt7RhgSi",
+        "extraUser": "prod_VmdjH1LTJQHdq5"
+      },
+      "prices": {
+        "usd": {
+          "month": {
+            "plan": "price_1Ul4IxF62gxV7a9p6K9FGrWR",
+            "extraUser": "price_1Ul4SFF62gxV7a9pdSdhRNwJ"
+          },
+          "year": {
+            "plan": "price_1Ul4IyF62gxV7a9pRa9AkDlc",
+            "extraUser": "price_1Ul4SFF62gxV7a9pSRVo94g0"
+          }
+        },
+        "eur": {
+          "month": {
+            "plan": "price_1Ul4IyF62gxV7a9pkdqyL4nt",
+            "extraUser": "price_1Ul4SFF62gxV7a9pi1503uDp"
+          },
+          "year": {
+            "plan": "price_1Ul4IyF62gxV7a9pd6CrmIYJ",
+            "extraUser": "price_1Ul4SFF62gxV7a9pVOJ2k5Xh"
+          }
+        }
+      }
+    },
+    "businessPlus": {
+      "includedSeats": 3,
+      "products": {
+        "plan": "prod_VmdPXwMg5jmWER",
+        "extraUser": "prod_VmdWHJyjwmNLx4"
+      },
+      "prices": {
+        "usd": {
+          "month": {
+            "plan": "price_1Ul48NF62gxV7a9pn4EEZcFt",
+            "extraUser": "price_1Ul4FEF62gxV7a9pBAC7Xtu9"
+          },
+          "year": {
+            "plan": "price_1Ul4AYF62gxV7a9p9SyuwOSB",
+            "extraUser": "price_1Ul4FEF62gxV7a9pAGQqEKtL"
+          }
+        },
+        "eur": {
+          "month": {
+            "plan": "price_1Ul4AYF62gxV7a9pIrqMcvfN",
+            "extraUser": "price_1Ul4FEF62gxV7a9pqfQh0GNb"
+          },
+          "year": {
+            "plan": "price_1Ul4AYF62gxV7a9py206LRoE",
+            "extraUser": "price_1Ul5DoF62gxV7a9px049mlZ2"
+          }
+        }
+      }
+    },
+    "advanced": {
+      "includedSeats": 5,
+      "products": {
+        "plan": "prod_VmdEkk2IAJk7Rj",
+        "extraUser": "prod_VmdMxEHRu5WQmz"
+      },
+      "prices": {
+        "usd": {
+          "month": {
+            "plan": "price_1Ul3yBF62gxV7a9p7EtLcX2M",
+            "extraUser": "price_1Ul45QF62gxV7a9pGkvNwcJx"
+          },
+          "year": {
+            "plan": "price_1Ul42FF62gxV7a9pU2A4V5m6",
+            "extraUser": "price_1Ul45PF62gxV7a9priRJzdE0"
+          }
+        },
+        "eur": {
+          "month": {
+            "plan": "price_1Ul42FF62gxV7a9pczYsHjkr",
+            "extraUser": "price_1Ul45PF62gxV7a9ppdJBM3Si"
+          },
+          "year": {
+            "plan": "price_1Ul42FF62gxV7a9prLO5LC4U",
+            "extraUser": "price_1Ul45PF62gxV7a9pQ9yPViAf"
+          }
+        }
+      }
+    }
+  },
+  "addons": {
+    "privateS3": {
+      "product": "prod_Vrj8Fasb4yJQSn",
+      "prices": {
+        "usd": {
+          "month": "price_1UpzgRF62gxV7a9p3OOCkOo2",
+          "year": "price_1UpzgRF62gxV7a9pYGBvdy7y"
+        },
+        "eur": {
+          "month": "price_1UpzgRF62gxV7a9psO9jtXSg",
+          "year": "price_1UpzhYF62gxV7a9p52A1eSTN"
+        }
+      }
+    }
+  },
+  "missing": []
+}
