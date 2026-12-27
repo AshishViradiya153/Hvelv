@@ -1,0 +1,259 @@
+/** Target kinds audit emitters attach to rows (wire strings in Tinybird). */
+export const AUDIT_TARGET_TYPES = [
+  "document",
+  "dataroomFolder",
+  "dataroomSection",
+  "dataroom",
+  "link",
+  "group",
+  "question",
+  "boardItem",
+  "boardSection",
+  "boardItemAction",
+  "boardSubmission",
+  "boardComment",
+  "tag",
+  "webhook",
+  "storage",
+  "domain",
+  "user",
+  "bulkDownload",
+] as const;
+
+export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
+
+export const STORAGE_ACTIONS = [
+  "STORAGE_CONNECTED",
+  "STORAGE_UPDATED",
+  "STORAGE_ROTATED",
+  "STORAGE_DISCONNECTED",
+  "STORAGE_SCAN_ENABLED",
+  "STORAGE_SCAN_REVOKED",
+  "STORAGE_IMPORT_STARTED",
+  "STORAGE_IMPORT_CANCELLED",
+] as const;
+
+export const WEBHOOK_ACTION = {
+  created: "WEBHOOK_CREATED",
+  updated: "WEBHOOK_UPDATED",
+  secretRotated: "WEBHOOK_SECRET_ROTATED",
+  deleted: "WEBHOOK_DELETED",
+  testSent: "WEBHOOK_TEST_SENT",
+  deliveryRetried: "WEBHOOK_DELIVERY_RETRIED",
+  deliveryReplayed: "WEBHOOK_DELIVERY_REPLAYED",
+  deadLetterRequeued: "WEBHOOK_DEAD_LETTER_REQUEUED",
+  deliveriesCleared: "WEBHOOK_DELIVERIES_CLEARED",
+} as const;
+
+export type WebhookAction =
+  (typeof WEBHOOK_ACTION)[keyof typeof WEBHOOK_ACTION];
+
+export const STORAGE_ACTION = {
+  connected: "STORAGE_CONNECTED",
+  updated: "STORAGE_UPDATED",
+  rotated: "STORAGE_ROTATED",
+  disconnected: "STORAGE_DISCONNECTED",
+  scanEnabled: "STORAGE_SCAN_ENABLED",
+  scanRevoked: "STORAGE_SCAN_REVOKED",
+  importStarted: "STORAGE_IMPORT_STARTED",
+  importCancelled: "STORAGE_IMPORT_CANCELLED",
+} as const satisfies Record<string, StorageAction>;
+
+export type StorageAction = (typeof STORAGE_ACTIONS)[number];
+export const TAG_ACTIONS = [
+  "TAG_CREATED",
+  "TAG_UPDATED",
+  "TAG_DELETED",
+] as const;
+export type TagAction = (typeof TAG_ACTIONS)[number];
+export const DOMAIN_ACTIONS = [
+  "DOMAIN_CREATED",
+  "DOMAIN_UPDATED",
+  "DOMAIN_VERIFIED",
+  "DOMAIN_REVOKED",
+  "DOMAIN_PRIMARY_CHANGED",
+  "DOMAIN_DELETED",
+] as const;
+export type DomainAction = (typeof DOMAIN_ACTIONS)[number];
+type OrgAuditAction =
+  | "DOCUMENT_DOWNLOADED"
+  | StorageAction
+  | WebhookAction
+  | TagAction
+  | DomainAction;
+
+const ROOM_SESSION_AUDIT_ACTIONS = [
+  "DATAROOM_VIEWED",
+  "DATAROOM_FILE_REQUEST_VIEWED",
+] as const;
+
+export type RoomSessionAuditAction =
+  (typeof ROOM_SESSION_AUDIT_ACTIONS)[number];
+
+const ROOM_AUDIT_ACTIONS_SET = new Set<string>(ROOM_SESSION_AUDIT_ACTIONS);
+
+export function isRoomViewedAction(
+  action: string,
+): action is RoomSessionAuditAction {
+  return ROOM_AUDIT_ACTIONS_SET.has(action);
+}
+
+export const VIEWER_AUDIT_SOURCE = {
+  dataroomUpload: "dataroom_viewer_upload",
+  collectUpload: "file_request_dataroom_upload",
+  collectRoomOpen: "file_request_dataroom",
+} as const;
+
+export function roomSessionAuditAction(
+  source?: string,
+): RoomSessionAuditAction {
+  return source === VIEWER_AUDIT_SOURCE.collectRoomOpen
+    ? "DATAROOM_FILE_REQUEST_VIEWED"
+    : "DATAROOM_VIEWED";
+}
+
+export function displayRoomSessionAction(
+  action: string,
+  source?: string,
+): string {
+  if (
+    action === "DATAROOM_VIEWED" &&
+    source?.trim() === VIEWER_AUDIT_SOURCE.collectRoomOpen
+  ) {
+    return "DATAROOM_FILE_REQUEST_VIEWED";
+  }
+  return action;
+}
+
+export const DATAROOM_AUDIT_ACTIONS = [
+  ...ROOM_SESSION_AUDIT_ACTIONS,
+  "DATAROOM_DOCUMENT_VIEWED",
+  "DATAROOM_DOCUMENT_DOWNLOADED",
+  "DATAROOM_INDEX_DOWNLOADED",
+  "DOWNLOAD_REQUESTED",
+  "DOWNLOAD_READY",
+  "DOWNLOAD_DOWNLOADED",
+  "DOWNLOAD_REVOKED",
+  "DOWNLOAD_EXTENDED",
+  "DOWNLOAD_EXPIRED",
+  "DOWNLOAD_FAILED",
+  "DOWNLOAD_CANCELLED",
+  "DATAROOM_VIEWER_DOCUMENT_UPLOADED",
+  "DATAROOM_VIEWER_DOCUMENT_REPLACED",
+  "DATAROOM_VIEWER_DOCUMENT_VERSION_ADDED",
+  "DATAROOM_VIEWER_DOCUMENT_DELETED",
+  "DATAROOM_VIEWER_DOCUMENT_RENAMED",
+  "DATAROOM_AGREEMENT_ACCEPTED",
+
+  "DATAROOM_TASK_LINK_OPENED",
+  "DATAROOM_ACCESS_DENIED",
+  "DATAROOM_INVITATION_CREATED",
+  "DATAROOM_INVITATION_SENT",
+  "DATAROOM_INVITATION_SEND_FAILED",
+  "DATAROOM_INVITATION_REVOKED",
+  "DATAROOM_INVITATION_DELETED",
+  "DATAROOM_TASK_CREATED",
+  "DATAROOM_TASK_UPDATED",
+  "DATAROOM_TASK_DELETED",
+  "DATAROOM_TASK_ARCHIVED",
+  "DATAROOM_TASK_RESTORED",
+  "DATAROOM_TASK_DUPLICATED",
+  "DATAROOM_TASK_SECTION_CREATED",
+  "DATAROOM_TASK_SECTION_UPDATED",
+  "DATAROOM_TASK_SECTION_DELETED",
+  "DATAROOM_TASK_COMMENT_CREATED",
+  "DATAROOM_TASK_COMMENT_UPDATED",
+  "DATAROOM_TASK_COMMENT_DELETED",
+  "DATAROOM_TASK_SUBMISSION_CREATED",
+  "DATAROOM_TASK_SUBMISSION_REVIEWED",
+  "DATAROOM_TASK_SUBMISSION_UNDER_REVIEW",
+  "DATAROOM_TASK_SUBMISSION_CLOSED",
+  "DATAROOM_TASK_SUBMISSION_WAIVED",
+  "DATAROOM_TASK_SUBMISSION_REOPENED",
+  "DATAROOM_TASK_ACTION_UPSERTED",
+  "DATAROOM_TASK_ACTION_DELETED",
+
+  "DATAROOM_CREATED",
+  "DATAROOM_CREATED_FROM_TEMPLATE",
+  "DATAROOM_UPDATED",
+  "DATAROOM_RENAMED",
+  "DATAROOM_ARCHIVED",
+  "DATAROOM_UNARCHIVED",
+  "DATAROOM_DELETED",
+  "DATAROOM_MEMBER_ACCESS_CHANGED",
+  "DATAROOM_GROUP_CREATED",
+  "DATAROOM_GROUP_UPDATED",
+  "DATAROOM_GROUP_ARCHIVED",
+  "DATAROOM_GROUP_UNARCHIVED",
+  "DATAROOM_GROUP_MEMBERS_UPDATED",
+  "DATAROOM_GROUP_PERMISSIONS_UPDATED",
+  "DATAROOM_GROUP_DELETED",
+  "DATAROOM_FOLDER_CREATED",
+  "DATAROOM_FOLDER_RENAMED",
+  "DATAROOM_FOLDER_MOVED",
+  "DATAROOM_FOLDER_TRASHED",
+  "DATAROOM_FOLDER_RESTORED",
+  "DATAROOM_FOLDER_PERMANENTLY_DELETED",
+  "DATAROOM_SECTION_CREATED",
+  "DATAROOM_SECTION_RENAMED",
+  "DATAROOM_SECTION_MOVED",
+  "DATAROOM_SECTION_TRASHED",
+  "DATAROOM_SECTION_RESTORED",
+  "DATAROOM_SECTION_PERMANENTLY_DELETED",
+  "DATAROOM_CONTENT_REORDERED",
+  "DATAROOM_DOCUMENT_ADDED",
+  "DATAROOM_DOCUMENT_RENAMED",
+  "DATAROOM_DOCUMENT_MOVED",
+  "DATAROOM_DOCUMENT_TRASHED",
+  "DATAROOM_DOCUMENT_RESTORED",
+  "DATAROOM_DOCUMENT_PERMANENTLY_DELETED",
+  "DATAROOM_DOCUMENT_VERSION_UPLOADED",
+  "DATAROOM_DOCUMENT_VERSION_RESTORED",
+  "DATAROOM_DOCUMENT_VERSION_RENAMED",
+  "DATAROOM_DOCUMENT_SETTINGS_UPDATED",
+  "DATAROOM_CONTENT_TRANSFERRED",
+  "DATAROOM_DOCUMENT_LINK_RETARGETED",
+  "DATAROOM_LINK_CREATED",
+  "DATAROOM_LINK_UPDATED",
+  "DATAROOM_LINK_ARCHIVED",
+  "DATAROOM_LINK_UNARCHIVED",
+  "DATAROOM_LINK_ACTIVATED",
+  "DATAROOM_LINK_DEACTIVATED",
+  "DATAROOM_LINK_PERMISSIONS_UPDATED",
+
+  "DATAROOM_QUESTION_ASKED",
+  "DATAROOM_QUESTION_ANSWERED",
+  "DATAROOM_QUESTION_UPDATED",
+  "DATAROOM_QUESTION_DELETED",
+  "DATAROOM_ANSWER_UPDATED",
+  "DATAROOM_ANSWER_DELETED",
+] as const;
+
+export type DataroomAuditAction = (typeof DATAROOM_AUDIT_ACTIONS)[number];
+export type AuditAction = OrgAuditAction | DataroomAuditAction;
+
+export const AUDIT_ACTIONS = [
+  ...DATAROOM_AUDIT_ACTIONS,
+  "DOCUMENT_DOWNLOADED",
+  ...STORAGE_ACTIONS,
+  ...Object.values(WEBHOOK_ACTION),
+  ...TAG_ACTIONS,
+  ...DOMAIN_ACTIONS,
+] as const satisfies readonly AuditAction[];
+
+const storageActions = new Set<string>(STORAGE_ACTIONS);
+const DATAROOM_AUDIT_ACTIONS_SET = new Set<string>(DATAROOM_AUDIT_ACTIONS);
+
+export function isStorageAction(value: string): value is StorageAction {
+  return storageActions.has(value);
+}
+
+export function isDataroomAuditAction(
+  value: string,
+): value is DataroomAuditAction {
+  return DATAROOM_AUDIT_ACTIONS_SET.has(value);
+}
+
+export const ACTOR_TYPES = ["USER", "VIEWER", "SYSTEM", "API"] as const;
+
+export type ActorType = (typeof ACTOR_TYPES)[number];
