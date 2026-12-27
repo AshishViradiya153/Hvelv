@@ -1,0 +1,36 @@
+{
+  "name": "@hvelv/emails",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./primitives": "./src/primitives/index.ts",
+    "./templates/*": "./src/templates/*.tsx",
+    "./primitives/*": "./src/primitives/*.tsx",
+    "./theme/*": "./src/theme/*.ts",
+    "./lib/*": "./src/lib/*.ts",
+    "./lib/submissionDecisionEmail": "./src/lib/submissionDecisionEmail.tsx"
+  },
+  "scripts": {
+    "check-types": "pnpm -w exec tsc --noEmit -p packages/emails/tsconfig.json",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "dependencies": {
+    "@hvelv/shared": "workspace:*",
+    "@hvelv/stripe": "workspace:*",
+    "@lingui/core": "^6.13.0",
+    "react-email": "^6.11.20",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@hvelv/eslint-config": "workspace:*",
+    "@hvelv/typescript-config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "eslint": "^10.17.0",
+    "typescript": "6.0.3"
+  }
+}
