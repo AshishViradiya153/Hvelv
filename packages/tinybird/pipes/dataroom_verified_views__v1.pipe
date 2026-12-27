@@ -1,0 +1,19 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Verified visits of a dataroom. A visit is verified when it appears in
+  `viewer_verification__v1`; grants are monotonic and room-scoped. Shared by the
+  audit-log, viewers and recent-visits scopes.
+
+NODE verified
+SQL >
+    %
+    SELECT viewId
+    FROM viewer_verification__v1
+    WHERE
+        organizationId = {{ String(organizationId, required=True) }}
+        AND dataroomId = {{ String(dataroomId, required=True) }}
+        {% if defined(asOf) %}
+            AND time <= {{ DateTime64(asOf, '2025-12-31 00:00:00.000') }}
+        {% end %}

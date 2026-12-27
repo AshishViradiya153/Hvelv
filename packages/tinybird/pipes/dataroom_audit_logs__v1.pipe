@@ -1,0 +1,43 @@
+# @license Enterprise
+
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Dataroom audit log rows. Shares `dataroom_audit_log_scope__v1` with
+  `dataroom_audit_logs_count__v1`; this endpoint owns paging only.
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT
+        id,
+        formatDateTime(timestamp, '%FT%T.%fZ', 'UTC') AS timestamp,
+        action,
+        dataroomId,
+        viewId,
+        actorId,
+        actorType,
+        actorName,
+        targets,
+        metadata
+    -- Qualified: the formatted output above would shadow the DateTime64 column.
+    FROM dataroom_audit_log_scope__v1 AS s
+    WHERE
+        true
+        {% if defined(cursorTime) and defined(cursorId) %}
+            AND (s.timestamp, s.id) < (
+                parseDateTime64BestEffort({{ String(cursorTime) }}, 3, 'UTC'),
+                {{ String(cursorId) }}
+            )
+        {% end %}
+    ORDER BY s.timestamp DESC, s.id DESC
+    {% if defined(limit) %}
+    LIMIT {{ Int32(limit) }}
+    {% end %}
+    {% if not defined(cursorTime) and defined(offset) %}
+    OFFSET {{ Int32(offset) }}
+    {% end %}
+
+TYPE ENDPOINT

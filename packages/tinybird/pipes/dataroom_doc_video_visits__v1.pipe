@@ -1,0 +1,107 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Per-document video watch time for a room, from the room-keyed `played`
+  projection. Unique merges overlapping intervals per view version (O(n log n),
+  clamped to 4h): equal offsets in different versions are different media.
+
+NODE endpoint
+SQL >
+
+    %
+    WITH
+    playedEvents AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            startTime,
+            endTime
+        FROM video_views_by_room__v1
+        WHERE
+            (toInt64(endTime) - toInt64(startTime)) >= 1
+            AND documentId != ''
+            AND organizationId = {{ String(organizationId, required=True) }}
+            AND dataroomId = {{ String(dataroomId, required=True) }}
+            {% if defined(linkId) %}
+                AND linkId = {{ String(linkId) }}
+            {% end %}
+            {% if defined(groupId) %}
+                AND groupId = {{ String(groupId) }}
+            {% end %}
+            {% if defined(start) %}
+                AND time >= {{ DateTime64(start, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(end) %}
+                AND time < {{ DateTime64(end, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        -- Include the document: one view can watch two documents with the
+        -- same offsets in the same millisecond.
+        LIMIT 1 BY organizationId, dataroomId, documentId, viewId, versionNumber, startTime, endTime, time
+    ),
+    intervals AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            arraySort(
+                x -> x.1,
+                groupArray(tuple(
+                    greatest(toInt64(startTime), 0),
+                    greatest(
+                        least(
+                            toInt64(endTime),
+                            toInt64(startTime) + 14400
+                        ),
+                        toInt64(startTime)
+                    )
+                ))
+            ) AS segments
+        FROM playedEvents
+        GROUP BY documentId, viewId, versionNumber
+    ),
+    unions AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            arrayFold(
+                (acc, seg) -> if(
+                    tupleElement(seg, 1) <= tupleElement(acc, 2),
+                    tuple(
+                        tupleElement(acc, 1),
+                        greatest(tupleElement(acc, 2), tupleElement(seg, 2)),
+                        tupleElement(acc, 3)
+                    ),
+                    tuple(
+                        tupleElement(seg, 1),
+                        tupleElement(seg, 2),
+                        tupleElement(acc, 3)
+                            + tupleElement(acc, 2)
+                            - tupleElement(acc, 1)
+                    )
+                ),
+                segments,
+                tuple(toInt64(0), toInt64(0), toInt64(0))
+            ) AS acc
+        FROM intervals
+    ),
+    perViewUnique AS (
+        SELECT
+            documentId,
+            viewId,
+            versionNumber,
+            tupleElement(acc, 3)
+                + tupleElement(acc, 2)
+                - tupleElement(acc, 1) AS uniqueSeconds
+        FROM unions
+    )
+    SELECT
+        documentId,
+        sum(uniqueSeconds) * 1000 AS uniqueDuration,
+        uniqExact(viewId) AS views
+    FROM perViewUnique
+    GROUP BY documentId
+
+TYPE ENDPOINT

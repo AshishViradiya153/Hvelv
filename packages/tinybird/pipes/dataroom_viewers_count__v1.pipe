@@ -1,0 +1,14 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Total room sessions in scope. Shares `dataroom_viewer_sessions__v1` with the
+  list endpoint so the header count can never disagree with the rows.
+
+NODE endpoint
+SQL >
+    %
+    SELECT count() AS total
+    FROM dataroom_viewer_sessions__v1
+
+TYPE ENDPOINT

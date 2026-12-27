@@ -1,0 +1,112 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Per-view playback duration from the view-keyed projection, a range scan over
+  the view ids. Total counts every segment (replays); unique merges overlapping
+  intervals (O(n log n)) instead of expanding each second. Segments are clamped
+  to 4h because client times can reach Int32 max.
+
+NODE endpoint
+SQL >
+    %
+    WITH
+    playedEvents AS (
+        SELECT
+            viewId,
+            documentId,
+            versionNumber,
+            startTime,
+            endTime
+        FROM video_views_by_view__v1
+        WHERE
+            eventType = 'played'
+            AND (toInt64(endTime) - toInt64(startTime)) >= 1
+            AND organizationId = {{ String(organizationId, required=True) }}
+            AND viewId IN {{ Array(viewIds, 'String', required=True) }}
+            {% if defined(since) %}
+                AND time >= {{ DateTime64(since, '2025-12-31 00:00:00.000') }}
+            {% end %}
+            {% if defined(until) %}
+                AND time < {{ DateTime64(until, '2025-12-31 00:00:00.000') }}
+            {% end %}
+        -- Retries reuse the event time and segment; keep one row per event.
+        -- A view can span documents; keep segments from every document.
+        LIMIT 1 BY viewId, documentId, versionNumber, startTime, endTime, time
+    ),
+    totalByView AS (
+        SELECT
+            viewId,
+            versionNumber,
+            sum(
+                least(
+                    greatest(toInt64(endTime) - toInt64(startTime), 0),
+                    14400
+                )
+            ) AS totalSeconds
+        FROM playedEvents
+        GROUP BY viewId, versionNumber
+    ),
+    intervals AS (
+        SELECT
+            viewId,
+            versionNumber,
+            arraySort(
+                x -> x.1,
+                groupArray(tuple(
+                    greatest(toInt64(startTime), 0),
+                    greatest(
+                        least(
+                            toInt64(endTime),
+                            toInt64(startTime) + 14400
+                        ),
+                        toInt64(startTime)
+                    )
+                ))
+            ) AS segments
+        FROM playedEvents
+        GROUP BY viewId, versionNumber
+    ),
+    unions AS (
+        SELECT
+            viewId,
+            versionNumber,
+            arrayFold(
+                (acc, seg) -> if(
+                    tupleElement(seg, 1) <= tupleElement(acc, 2),
+                    tuple(
+                        tupleElement(acc, 1),
+                        greatest(tupleElement(acc, 2), tupleElement(seg, 2)),
+                        tupleElement(acc, 3)
+                    ),
+                    tuple(
+                        tupleElement(seg, 1),
+                        tupleElement(seg, 2),
+                        tupleElement(acc, 3)
+                            + tupleElement(acc, 2)
+                            - tupleElement(acc, 1)
+                    )
+                ),
+                segments,
+                tuple(toInt64(0), toInt64(0), toInt64(0))
+            ) AS acc
+        FROM intervals
+    ),
+    uniqueByView AS (
+        SELECT
+            viewId,
+            versionNumber,
+            tupleElement(acc, 3)
+                + tupleElement(acc, 2)
+                - tupleElement(acc, 1) AS uniqueSeconds
+        FROM unions
+    )
+    SELECT
+        t.viewId,
+        t.totalSeconds * 1000 AS sumDuration,
+        toInt64(coalesce(u.uniqueSeconds, 0)) * 1000 AS uniqueDuration,
+        t.versionNumber
+    FROM totalByView AS t
+    LEFT JOIN uniqueByView AS u USING (viewId, versionNumber)
+
+TYPE ENDPOINT

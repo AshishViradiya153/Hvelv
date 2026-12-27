@@ -1,0 +1,61 @@
+TOKEN "hvelv_read" READ
+TAGS "hvelv Endpoints"
+
+DESCRIPTION >
+  Network and location for one view, all from its latest event so attributes
+  cannot mix moments. Ordered by event time, not the random `id`.
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT
+        argMax(ipAddress, (time, id)) AS ipAddress,
+        argMax(ua, (time, id)) AS ua,
+        argMax(browser, (time, id)) AS browser,
+        argMax(os, (time, id)) AS os,
+        argMax(device, (time, id)) AS device,
+        argMax(city, (time, id)) AS city,
+        argMax(country, (time, id)) AS country,
+        argMax(region, (time, id)) AS region
+    FROM (
+        SELECT
+            time,
+            id,
+            ipAddress,
+            ua,
+            browser,
+            os,
+            device,
+            city,
+            country,
+            region
+        FROM page_views__v1
+        WHERE organizationId = {{ String(organizationId, required=True) }}
+            AND viewId = {{ String(viewId, required=True) }}
+            {% if defined(documentId) %}
+                AND documentId = {{ String(documentId) }}
+            {% end %}
+
+        UNION ALL
+
+        SELECT
+            time,
+            id,
+            ipAddress,
+            ua,
+            browser,
+            os,
+            device,
+            city,
+            country,
+            region
+        FROM video_views__v1
+        WHERE organizationId = {{ String(organizationId, required=True) }}
+            AND viewId = {{ String(viewId, required=True) }}
+            {% if defined(documentId) %}
+                AND documentId = {{ String(documentId) }}
+            {% end %}
+    )
+
+TYPE ENDPOINT
