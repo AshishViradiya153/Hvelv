@@ -1,5 +1,5 @@
 msgid ""
-msgstr "POT-Creation-Date: 2026-05-17 03:00+0530\\nMIME-Version: 1.0\\nContent-Type: text/plain; charset=utf-8\\nContent-Transfer-Encoding: 8bit\\nX-Generator: @lingui/cli\\nLanguage: en\\nProject-Id-Version: \\nReport-Msgid-Bugs-To: \\nPO-Revision-Date: \\nLast-Translator: \\nLanguage-Team: \\nPlural-Forms: \\n"
+msgstr ""
 "POT-Creation-Date: 2026-05-17 03:00+0530MIME-Version: 1.0Content-Type: text/plain; charset=utf-8Content-Transfer-Encoding: 8bitX-Generator: @lingui/cliLanguage: sr-CyrlProject-Id-Version: Report-Msgid-Bugs-To: PO-Revision-Date: Last-Translator: Language-Team: Plural-Forms: \"Project-Id-Version: Report-Msgid-Bugs-To: PO-Revision-Date: Last-Translator: Language: Language-Team: Content-Type: Content-Transfer-Encoding: Plural-Forms: \"\n"
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
