@@ -33,7 +33,7 @@
     "check-types": "pnpm -w exec tsc --noEmit --project packages/db/tsconfig.json",
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
     "db:deploy": "node scripts/migrate.mjs",
-    "db:migrate": "pnpm run db:generate && pnpm run db:deploy",
+    "db:migrate": "pnpm run db:deploy",
     "db:reset": "node scripts/reset.mjs",
     "db:local:up": "node scripts/dev-postgres.mjs",
     "db:local:down": "node scripts/dev-postgres.mjs --stop",

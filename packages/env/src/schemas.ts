@@ -56,8 +56,6 @@ export const serverEnv = {
   PG_POOL_MAX: optionalNumber,
   PG_CONNECTION_TIMEOUT_MS: optionalNumber,
   PG_IDLE_TIMEOUT_MS: optionalNumber,
-  PG_STATEMENT_TIMEOUT_MS: optionalNumber,
-  PG_IDLE_IN_TRANSACTION_TIMEOUT_MS: optionalNumber,
   DRIZZLE_LOG: optionalBool,
 
   BETTER_AUTH_SECRET: requiredSecret,

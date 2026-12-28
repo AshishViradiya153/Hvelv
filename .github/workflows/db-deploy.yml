@@ -1,0 +1,39 @@
+name: db-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/db/drizzle/migrations/**"
+      - ".github/workflows/db-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-deploy-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.repository == 'AshishViradiya153/Hvelv'
+    runs-on: ubuntu-latest
+    environment: database-production
+    env:
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Require direct database URL
+        if: env.DIRECT_URL == ''
+        run: exit 1
+      - run: pnpm install --frozen-lockfile --filter @hvelv/db...
+      - name: Apply committed migrations
+        run: node packages/db/scripts/migrate.mjs
+      - name: Verify applied schema
+        run: node packages/db/scripts/smoke.mjs
