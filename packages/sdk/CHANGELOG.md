@@ -10,4 +10,4 @@
 - Standard Webhooks verification.
 - Format-aware export overloads (`csv` → `string`, `xlsx` → `Uint8Array`).
 - Domain model aliases and a generated operation manifest.
-- Node 22+ runtime with a Node 22/24 CI matrix.
+- Node 22+ runtime.

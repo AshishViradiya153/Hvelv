@@ -1,0 +1,59 @@
+name: sdk-release
+
+on:
+  push:
+    tags:
+      - "sdk-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify tag and release source
+        env:
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./packages/sdk/package.json").version')
+          if [[ "$TAG" != "sdk-v$version" ]]; then
+            echo "::error::Tag $TAG does not match sdk-v$version"
+            exit 1
+          fi
+          status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...$SHA" --jq .status)
+          if [[ "$status" != "identical" && "$status" != "behind" ]]; then
+            echo "::error::Tagged commit is not in main history ($status)"
+            exit 1
+          fi
+      - name: Verify contract and SDK
+        run: |
+          pnpm openapi:check
+          pnpm --filter @hvelv/sdk run prepublishOnly
+      - name: Publish to npm with provenance
+        working-directory: packages/sdk
+        run: npm publish --provenance --access public

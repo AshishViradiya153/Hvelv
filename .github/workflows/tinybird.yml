@@ -39,7 +39,10 @@ jobs:
 
   deploy:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && github.repository == 'AshishViradiya153/Hvelv'
+    environment: production
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -70,4 +73,4 @@ jobs:
       # See packages/tinybird/README.md.
       - name: Deploy pipes and datasources to the workspace
         if: env.TB_TOKEN != '' && env.TB_HOST != ''
-        run: tb --cloud deployment create
+        run: tb --cloud deployment create --wait --auto

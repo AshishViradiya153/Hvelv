@@ -5,6 +5,6 @@
   "description": "Tinybird data project: datasources and pipes for analytics",
   "scripts": {
     "check": "tb --cloud deployment create --check",
-    "deploy": "tb --cloud deployment create"
+    "deploy": "tb --cloud deployment create --wait --auto"
   }
 }
