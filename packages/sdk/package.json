@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Official TypeScript SDK for the Hvelv API",
   "homepage": "https://hvelv.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AshishViradiya153/Hvelv.git",
+    "directory": "packages/sdk"
+  },
   "keywords": [
     "hvelv",
     "sdk",

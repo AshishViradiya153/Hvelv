@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/npm-0.1.0-CB3837?logo=npm&amp;logoColor=white" alt="npm version" />
+  <img src="https://img.shields.io/npm/v/%40hvelv/sdk?color=CB3837&amp;logo=npm&amp;logoColor=white" alt="npm version" />
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.12-339933?logo=node.js&amp;logoColor=white" alt="Node.js 22.12+" />
   <img src="https://img.shields.io/badge/ESM-module-blue" alt="ESM" />
   <img src="https://img.shields.io/badge/License-MIT-blue" alt="License: MIT" />
@@ -320,6 +320,9 @@ pnpm --filter @hvelv/sdk lint
 `pnpm openapi:sync`, then run `generate` and review the diff. `API_OPERATIONS`
 exposes the generated operation manifest (method, path, resource, method name,
 pagination, iterator, and whether a response body is modeled) for tooling.
+
+Releases are published from this monorepo via `.github/workflows/sdk-release.yml`
+by pushing a `sdk-v<version>` tag from `main`.
 
 ## License
 

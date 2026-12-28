@@ -154,8 +154,7 @@ a self-hosted deployment with `baseUrl`.
   [Resend](https://resend.com/)
 
 Workspaces are orchestrated by [pnpm](https://pnpm.io/) and
-[Turbo](https://turbo.build/repo). See [`AGENTS.md`](./AGENTS.md) for the
-feature-module conventions and full repository map.
+[Turbo](https://turbo.build/repo).
 
 # Quality gates
 

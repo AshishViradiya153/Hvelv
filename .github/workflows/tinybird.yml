@@ -39,7 +39,9 @@ jobs:
 
   deploy:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && github.repository == 'AshishViradiya153/Hvelv'
     runs-on: ubuntu-latest
     defaults:
       run:

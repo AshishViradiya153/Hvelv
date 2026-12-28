@@ -4,10 +4,12 @@
 
 Security fixes are applied to:
 
-| Version                | Supported          |
-| ---------------------- | ------------------ |
-| `main`                 | :white_check_mark: |
-| Older release branches | :x:                |
+| Version                      | Supported          |
+| ---------------------------- | ------------------ |
+| `main`                       | :white_check_mark: |
+| Latest release line (`v1.x`) | :white_check_mark: |
+| `@hvelv/sdk` latest minor    | :white_check_mark: |
+| Older release branches       | :x:                |
 
 ## Reporting a Vulnerability
 
