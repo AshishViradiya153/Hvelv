@@ -24,6 +24,13 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      SKIP_ENV_VALIDATION: "true"
+      DATABASE_URL: postgresql://hvelv:hvelv@localhost:5432/hvelv
+      BETTER_AUTH_SECRET: ci-dummy-secret-ci-dummy-secret-32
+      PASSWORD_SECRET: ci-dummy-secret-ci-dummy-secret-32
+      DATA_ENCRYPTION_KEY: ci-dummy-secret-ci-dummy-secret-32
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7.0.1
         with:
