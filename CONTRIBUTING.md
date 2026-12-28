@@ -89,17 +89,16 @@ values; put longer setup detail in docs.
 
 ## Branch and PR Flow
 
-- `main` is the stable release branch; `development` is the integration branch.
-- Branch from `development` per feature module using a descriptive name, for
-  example `feat/auth-rate-limit` or `feat/datarooms-qa`.
+- `main` is the only protected long-lived branch; all changes land through PRs
+  into `main`.
+- Branch from `main` per feature module using a descriptive name, for example
+  `feat/auth-rate-limit` or `feat/datarooms-qa`.
 - Keep one logical change per commit and per PR, scoped to its feature module.
-- Push feature branches and open PRs into `development`.
-- When the development integration is complete and verified, merge
-  `development` into `main`.
-- Rebase or merge `development` before requesting final review if your branch
-  is stale.
+- Rebase or merge `main` before requesting final review if your branch is stale.
 - Resolve review comments with follow-up commits so discussion history stays
   clear.
+- Required status checks and environment approvals gate merges and production
+  deployments (Tinybird in `production`, `@hvelv/sdk` in `npm-release`).
 
 ## Commit Style
 

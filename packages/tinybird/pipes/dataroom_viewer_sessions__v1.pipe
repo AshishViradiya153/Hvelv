@@ -78,7 +78,7 @@ SQL >
                 ) AS fallbackTarget
             FROM audit_logs__v1
             WHERE
-                action IN ('DATAROOM_VIEWED', 'DATAROOM_FILE_REQUEST_VIEWED')
+                audit_logs__v1.action IN ('DATAROOM_VIEWED', 'DATAROOM_FILE_REQUEST_VIEWED')
                 AND actorType = 'VIEWER'
                 AND viewId != ''
                 AND organizationId = {{ String(organizationId, required=True) }}

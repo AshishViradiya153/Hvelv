@@ -23,10 +23,14 @@ The app writes events with the `hvelv_ingest` token and reads pipes with the
 
 `.github/workflows/tinybird.yml`:
 
-1. **PR / push** — `verify` job runs `tb fmt --dry-run` on every file.
+1. **PR / push** — `verify` job runs `tb fmt --dry-run` on every file
+   (syntax check only; `--diff`/`fmt --yes` strips `# @license Enterprise`
+   headers, so don't use them here).
 2. **Push to `main`** (paths: this directory) — `deploy` job runs
    `tb --cloud deployment create --check` (validates against the live
-   workspace), then `tb --cloud deployment create` (applies it).
+   workspace), then `tb --cloud deployment create --wait --auto`
+   (waits for completion and promotes to Live). Without `--wait --auto`
+   the deployment stays in staging while CI exits green.
 
 Rollback = revert the offending commit on `main`; the deploy job
 re-applies the previous definitions.
@@ -34,26 +38,33 @@ re-applies the previous definitions.
 Emergency manual deploy (CI broken only), from this directory:
 
 ```bash
-TB_TOKEN=... TB_HOST=... tb --cloud deployment create
+TB_TOKEN=... TB_HOST=... tb --cloud deployment create --wait --auto
 ```
 
 ## Credentials
 
 | Token           | Scope                | Where it lives                                                       |
 | --------------- | -------------------- | -------------------------------------------------------------------- |
-| `hvelv_read`    | pipe READ            | app env `TINYBIRD_READ_TOKEN`                                        |
-| `hvelv_ingest`  | datasource APPEND    | app env `TINYBIRD_INGEST_TOKEN`                                      |
+| `hvelv_read`    | pipe READ            | Vercel Production env `TINYBIRD_READ_TOKEN`                          |
+| `hvelv_ingest`  | datasource APPEND    | Vercel Production env `TINYBIRD_INGEST_TOKEN`                        |
 | workspace admin | deploy / token admin | **CI secret `TINYBIRD_TOKEN` only** (+ `vars.TINYBIRD_API_URL` host) |
 
+- `TINYBIRD_API_URL` is a GitHub Actions **variable** (`vars`, not a
+  secret); CI fails fast if either `TINYBIRD_TOKEN` or
+  `vars.TINYBIRD_API_URL` is missing on `main`. Set the same region host
+  with the two scoped tokens in Vercel **Production only** — leaving
+  Preview/Development unset disables analytics there so preview traffic
+  can't pollute production data.
 - The admin token never goes in the app runtime environment and never in
   a file inside this repo or on a shared volume. For local `tb` work use
   `TB_TOKEN` in your shell environment (or a `~/.tinyb` in your home
   directory, never `packages/tinybird/.tinyb`).
 - Rotate scoped tokens every 90 days or on exposure
-  (`tb --cloud token refresh <id> --yes`, then update the app env).
-- **Known issue:** `requirements*.txt` pins `tinybird>=5,<6`, which does
-  not resolve on public PyPI (latest published is 2.x). Confirm the index
-  CI actually installs from and repin before relying on local `tb`.
+  (`tb --cloud token refresh <id> --yes`, then update the Vercel env).
+- `requirements.txt` pins `tinybird==5.0.4` (requires Python >=3.11; CI
+  uses 3.12). Deploy Tinybird resources before enabling the app tokens,
+  and for schema/type changes merge the Tinybird PR and wait for Live
+  before deploying the app PR.
 
 ## Workspaces: staging vs production
 

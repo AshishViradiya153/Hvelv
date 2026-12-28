@@ -41,5 +41,5 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Package contents
-        run: pnpm --filter @hvelv/sdk pack:check
+      - name: Verify SDK release readiness
+        run: pnpm --filter @hvelv/sdk run prepublishOnly

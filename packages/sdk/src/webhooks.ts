@@ -32,7 +32,7 @@ function headerValue(
     headers as Record<string, string | string[] | undefined>,
   )) {
     if (key.toLowerCase() === lower) {
-      return Array.isArray(value) ? value[0] : value;
+      return Array.isArray(value) ? value.join(" ") : value;
     }
   }
   return undefined;
@@ -113,8 +113,11 @@ export async function isValidWebhookSignature(
     new TextEncoder().encode(`${id}.${timestamp}.`),
     payloadBytes(options.payload),
   );
-  for (const token of signature.split(" ")) {
-    const [version, value] = token.split(",", 2);
+  for (const token of signature.split(/[\s,]+/)) {
+    const comma = token.indexOf(",");
+    if (comma < 0) continue;
+    const version = token.slice(0, comma);
+    const value = token.slice(comma + 1);
     if (version !== "v1" || !value) continue;
     const signatureBytes = tryBase64ToBytes(value);
     if (!signatureBytes) continue;

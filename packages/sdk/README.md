@@ -11,8 +11,9 @@
   <img src="https://img.shields.io/badge/License-MIT-blue" alt="License: MIT" />
 </p>
 
-The resource surface is generated from the [OpenAPI snapshot](./openapi.json) in
-this package, so every API-key v1 operation has a typed method.
+The resource surface is generated from the
+[OpenAPI snapshot](https://github.com/AshishViradiya153/Hvelv/blob/main/packages/sdk/openapi.json),
+so every API-key v1 operation has a typed method.
 
 - Node.js 22.12+ (uses native `fetch`)
 - ESM, zero runtime dependencies
@@ -323,6 +324,38 @@ pagination, iterator, and whether a response body is modeled) for tooling.
 
 Releases are published from this monorepo via `.github/workflows/sdk-release.yml`
 by pushing a `sdk-v<version>` tag from `main`.
+
+### First-time npm bootstrap
+
+npm requires a package to exist before a GitHub Actions trusted publisher can be
+registered, so `@hvelv/sdk` must be created once from a maintainer machine:
+
+1. Publish a minimal `0.0.0` placeholder from a temporary directory containing
+   only a `package.json` (`name: @hvelv/sdk`, `version: 0.0.0`, `license: MIT`,
+   `publishConfig.access: public`) and a `README.md`:
+
+   ```bash
+   npm publish --access public   # 2FA required
+   ```
+
+2. Register the trusted publisher (npm >= 11.15, account 2FA enabled; a
+   granular access token with bypass 2FA will not work here):
+
+   ```bash
+   npm trust github @hvelv/sdk \
+     --repo AshishViradiya153/Hvelv \
+     --file sdk-release.yml \
+     --env npm-release \
+     --allow-publish
+   npm trust list @hvelv/sdk
+   ```
+
+   Or configure the same owner/repo/workflow/environment with the `publish`
+   permission on npmjs.com → `@hvelv/sdk` → Settings → Trusted publishers.
+
+3. Push `sdk-v0.1.0` from `main`. Every release after the bootstrap is published
+   by `.github/workflows/sdk-release.yml` using OIDC with provenance — never
+   `npm publish` locally.
 
 ## License
 
