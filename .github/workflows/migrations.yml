@@ -34,7 +34,7 @@ jobs:
       CI: "true"
       DIRECT_URL: postgresql://hvelv:hvelv@localhost:5432/hvelv
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
