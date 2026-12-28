@@ -43,7 +43,7 @@ download it, require an agreement before access, and see how recipients engage
 with every page — all from one workspace.
 
 Use the hosted cloud at [hvelv.io](https://www.hvelv.io), or self-host the full
-stack under AGPL-3.0.
+stack.
 
 # Features
 
