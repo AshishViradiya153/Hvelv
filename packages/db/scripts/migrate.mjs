@@ -21,7 +21,9 @@ const migrationsSchema = "drizzle";
 const migrationsTable = "__drizzle_migrations";
 
 // Advisory locks and DDL need a direct connection.
-const url = process.env["DIRECT_URL"]?.["trim"]() || process.env["DATABASE_URL"]?.["trim"]();
+const url =
+  process.env["DIRECT_URL"]?.["trim"]() ||
+  process.env["DATABASE_URL"]?.["trim"]();
 if (!url) {
   console.error("DIRECT_URL or DATABASE_URL is required");
   process.exit(1);
@@ -57,22 +59,32 @@ if (duplicates.length > 0) {
   process.exit(1);
 }
 
+// Session advisory locks require a direct (unpooled) connection.
+if (/-pooler\./i.test(url)) {
+  console.error(
+    "DIRECT_URL must be an unpooled Postgres connection (not a -pooler endpoint).",
+  );
+  process.exit(1);
+}
+
 const client = new pg.Client({ connectionString: url });
 await client.connect();
 
 try {
-  await client.query(`CREATE SCHEMA IF NOT EXISTS "${migrationsSchema}"`);
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS "${migrationsSchema}"."${migrationsTable}" (
-      id SERIAL PRIMARY KEY,
-      hash text NOT NULL,
-      created_at bigint,
-      name text,
-      applied_at timestamp with time zone DEFAULT now()
-    )
-  `);
+  await client.query("SET statement_timeout = 0");
+  await client.query("SET lock_timeout = '10s'");
   await client.query("SELECT pg_advisory_lock($1)", [ADVISORY_LOCK_KEY]);
   try {
+    await client.query(`CREATE SCHEMA IF NOT EXISTS "${migrationsSchema}"`);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "${migrationsSchema}"."${migrationsTable}" (
+        id SERIAL PRIMARY KEY,
+        hash text NOT NULL,
+        created_at bigint,
+        name text,
+        applied_at timestamp with time zone DEFAULT now()
+      )
+    `);
     const { rows: applied } = await client.query(
       `SELECT hash, name FROM "${migrationsSchema}"."${migrationsTable}"`,
     );
@@ -99,12 +111,32 @@ try {
       }
 
       console.log(`→ applying ${migration.name}`);
-      // CONCURRENTLY index builds cannot run inside a transaction.
-      const concurrent = /CONCURRENTLY/i.test(migration.sql);
+      // CONCURRENTLY needs autocommit; drop an invalid index on failure so retries work.
+      const concurrent = /CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY/i.test(
+        migration.sql,
+      );
       try {
-        if (!concurrent) await client.query("BEGIN");
-        if (migration.sql.trim()) {
-          await client.query(migration.sql);
+        if (!concurrent) {
+          await client.query("BEGIN");
+          if (migration.sql.trim()) await client.query(migration.sql);
+        } else {
+          const statements = migration.sql
+            .split("--> statement-breakpoint")
+            .map((statement) => statement.trim())
+            .filter(Boolean);
+          for (const statement of statements) {
+            try {
+              await client.query(statement);
+            } catch (error) {
+              const indexMatch = statement.match(
+                /CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\s+(?:IF\s+NOT\s+EXISTS\s+)?"([^"]+)"/i,
+              );
+              if (indexMatch) {
+                await client.query(`DROP INDEX IF EXISTS "${indexMatch[1]}"`);
+              }
+              throw error;
+            }
+          }
         }
         await client.query(
           `INSERT INTO "${migrationsSchema}"."${migrationsTable}" (hash, created_at, name)

@@ -41,6 +41,15 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter @hvelv/db...
+      - name: Check Drizzle schema and snapshot drift
+        run: |
+          pnpm --filter @hvelv/db exec drizzle-kit check --config drizzle.config.ts
+          pnpm --filter @hvelv/db db:generate
+          if [ -n "$(git status --porcelain -- packages/db/drizzle)" ]; then
+            echo "::error::Drizzle schema drift: commit generated migrations/snapshot."
+            git status --short -- packages/db/drizzle
+            exit 1
+          fi
       - name: Apply migrations to a fresh database
         run: node packages/db/scripts/migrate.mjs
       - name: Re-running the migrator is a no-op

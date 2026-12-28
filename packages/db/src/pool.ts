@@ -16,7 +16,7 @@ if (!globalThis.__pgPool) {
     max: poolMax,
     connectionTimeoutMillis: env.PG_CONNECTION_TIMEOUT_MS ?? 10_000,
     idleTimeoutMillis: env.PG_IDLE_TIMEOUT_MS ?? 30_000,
-    options: `-c TimeZone=UTC -c statement_timeout=${env.PG_STATEMENT_TIMEOUT_MS ?? 30_000} -c idle_in_transaction_session_timeout=${env.PG_IDLE_IN_TRANSACTION_TIMEOUT_MS ?? 30_000}`,
+    options: "-c TimeZone=UTC",
   });
 }
 
