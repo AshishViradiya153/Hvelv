@@ -25,8 +25,7 @@ export async function generateAccessToken(tags: string | string[]) {
         tags: tagList,
       },
     },
-    // Must outlive the longest task run (30m maxDuration) so the subscription never dies mid-run.
-    expirationTime: "1h",
+    expirationTime: "2h",
   });
 }
 

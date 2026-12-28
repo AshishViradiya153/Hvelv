@@ -1,16 +1,16 @@
 import { esbuildPlugin } from "@trigger.dev/build/extensions";
 import { additionalFiles, ffmpeg } from "@trigger.dev/build/extensions/core";
-import { defineConfig, timeout } from "@trigger.dev/sdk/v3";
+import { defineConfig } from "@trigger.dev/sdk/v3";
 import { pluginLinguiMacro } from "esbuild-plugin-lingui-macro";
 
-const projectId =
-  process.env["TRIGGER_PROJECT_ID"] || "proj_ffheaoijwmoaazmffvkq";
+const projectId = process.env["TRIGGER_PROJECT_ID"];
+if (!projectId) throw new Error("TRIGGER_PROJECT_ID is required");
 
 export default defineConfig({
   runtime: "node-22",
   project: projectId,
   dirs: ["./src/lib/trigger"],
-  maxDuration: timeout.None,
+  maxDuration: 3600,
   retries: {
     enabledInDev: false,
     default: {
